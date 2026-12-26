@@ -2,6 +2,8 @@ import argparse
 import sys
 from dataclasses import dataclass
 
+import skimmer_finder as finder
+
 SPOTTER_TIERS = {
     "local": [
         "W6YX-#", "AK6RI-1-#", "N6TV-#",
@@ -12,8 +14,6 @@ SPOTTER_TIERS = {
         "N7VVX-#", "N7TUG-#", "KD7EFG-#", "KW7MM-#", "KW7MM-2-#",
     ],
 }
-
-NO_CAPABILITY_BANDS = {160, 80}
 
 VALID_BANDS = {160, 80, 60, 40, 30, 20, 17, 15, 12, 10, 6}
 
@@ -83,16 +83,20 @@ def parse_bands(band_str: str) -> list[int]:
     return bands
 
 
-def warn_no_capability(bands: list[int]):
-    flagged = [b for b in bands if b in NO_CAPABILITY_BANDS]
-    if flagged:
-        label = ", ".join(f"{b}m" for b in flagged)
-        print(
-            f"Warning: station has no {label} capability (ADR-11). "
-            f"Spots on {'these bands' if len(flagged) > 1 else 'this band'} "
-            f"are operationally useless.",
-            file=sys.stderr,
-        )
+def spotters_near(grid: str, tier: str, bands: list[int]) -> list[str]:
+    """Active skimmers near a grid. Table and warnings go to stderr so stdout stays pasteable."""
+    chosen, nearest, info = finder.find(grid, tier, bands)
+    if info["age"] > finder.STALE_DAYS:
+        print(f"Warning: skimmer data is {info['age']} days old; run --update.", file=sys.stderr)
+    if not chosen:
+        msg = f"no active skimmers within {info['limit_km']} km of {grid} on those bands"
+        if nearest:
+            msg += f"; nearest is {nearest['call']} at {nearest['km']:.0f} km"
+            if tier == "local" and nearest["km"] <= finder.LIMIT_KM["regional"]:
+                msg += ". Try --spotters regional"
+        raise finder.FinderError(msg)
+    print(finder.table(chosen, info) + "\n", file=sys.stderr)
+    return [f"{g['call']}-#" for g in chosen]
 
 
 def main():
@@ -105,7 +109,9 @@ def main():
                "  spot_filter.py --state WV\n"
                "  spot_filter.py --call-prefix MB\n"
                "  spot_filter.py --call-prefix G,M,F,PA,ON\n"
-               "  spot_filter.py --bands 40,20,17,15,12,10 --spotters regional --call-prefix JA,BY",
+               "  spot_filter.py --bands 40,20,17,15,12,10 --spotters regional --call-prefix JA,BY\n"
+               "  spot_filter.py --update\n"
+               "  spot_filter.py --grid IO91wm --spotters regional",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
@@ -114,7 +120,16 @@ def main():
     )
     parser.add_argument(
         "--spotters", choices=SPOTTER_TIERS.keys(), default="local",
-        help="Spotter tier: local (<=50mi) or regional (<=1000mi). Default: local"
+        help="Spotter tier. Default: local. Built-in California lists: <=50mi or <=1000mi. "
+             "With --grid: active skimmers within 100 km or 400 km, nearest 13 at most"
+    )
+    parser.add_argument(
+        "--grid",
+        help="Your grid square (e.g. IO91wm): choose active skimmers near you, using saved data"
+    )
+    parser.add_argument(
+        "--update", action="store_true",
+        help="Download recent RBN data, then exit. The only option that goes online"
     )
     parser.add_argument(
         "--cluster", choices=RENDERERS.keys(), default="ar6",
@@ -137,8 +152,15 @@ def main():
 
     args = parser.parse_args()
 
+    if args.update:
+        try:
+            finder.update()
+        except finder.FinderError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(1)
+        return
+
     bands = parse_bands(args.bands)
-    warn_no_capability(bands)
 
     if args.cont and args.cont.upper() not in VALID_CONTINENTS:
         print(
@@ -148,9 +170,17 @@ def main():
         )
         sys.exit(1)
 
+    spotters = SPOTTER_TIERS[args.spotters]
+    if args.grid:
+        try:
+            spotters = spotters_near(args.grid, args.spotters, bands)
+        except (finder.FinderError, ValueError) as e:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(1)
+
     spec = FilterSpec(
         bands=bands,
-        spotters=SPOTTER_TIERS[args.spotters],
+        spotters=spotters,
         state=[s.strip().upper() for s in args.state.split(",")] if args.state else None,
         cont=args.cont.upper() if args.cont else None,
         call_prefix=[p.strip().upper() for p in args.call_prefix.split(",")] if args.call_prefix else None,
