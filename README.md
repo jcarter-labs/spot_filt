@@ -17,7 +17,7 @@ DX cluster filter configuration for contest band monitoring on the NC7J AR-Clust
 
 ## spot_filter.py — Filter String Generator
 
-Generates a one-line `SET DX FILTER` command string that you paste into N1MM's cluster command window (or any telnet client connected to an AR-Cluster V6 node). The script does not connect to the cluster itself — it only builds the command string.
+Generates a one-line `SET DX FILTER` command string that you paste into N1MM's cluster command window (or any telnet client connected to an AR-Cluster V6 node). The script does not connect to the cluster itself — it only builds the command string. Only `--update` goes online.
 
 CC Cluster and DX Spider grammars are stubbed out but not yet implemented. Selecting `--cluster cc` or `--cluster dxspider` will return an error.
 
@@ -33,8 +33,10 @@ python spot_filter.py --bands <band_list> [--spotters <tier>] [--cluster <type>]
 
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
-| `--bands` | No | `40,20,15` | Comma-separated band list in meters (e.g. `40,20,15,10`). Valid bands: 160, 80, 60, 40, 30, 20, 17, 15, 12, 10, 6. A warning is printed if 160 or 80 is included (station has no capability on those bands per ADR-11). |
+| `--bands` | No | `40,20,15` | Comma-separated band list in meters (e.g. `40,20,15,10`). Valid bands: 160, 80, 60, 40, 30, 20, 17, 15, 12, 10, 6. |
 | `--spotters` | No | `local` | Spotter tier. `local` = 3 skimmers within 50 mi (W6YX, AK6RI-1, N6TV). `regional` = 13 skimmers within ~1000 mi (includes local + ND7K, KW7MM, etc.). |
+| `--grid` | No | — | Your grid square (e.g. `IO91wm`). Replaces the built-in lists with active skimmers near you: `local` = within 100 km, `regional` = within 400 km, nearest 13 at most. Uses saved data. |
+| `--update` | No | — | Download the RBN node list and any missing daily files from the last 7 days, then exit. |
 | `--cluster` | No | `ar6` | Cluster grammar type. `ar6` = AR-Cluster V6 (fully implemented). `cc` and `dxspider` = not yet implemented. |
 | `--state` | No | — | Filter spotted stations by US state (e.g. `WV`, `CA`). Mutually exclusive with `--cont` and `--call-prefix`. |
 | `--cont` | No | — | Filter spotted stations by continent (`AF`, `AN`, `AS`, `EU`, `NA`, `OC`, `SA`). Mutually exclusive with `--state` and `--call-prefix`. |
@@ -50,8 +52,27 @@ python spot_filter.py --state WV
 python spot_filter.py --bands 40,20,17,15,12,10 --spotters regional --call-prefix JA
 ```
 
+## Skimmers near you
+
+```
+python spot_filter.py --update
+python spot_filter.py --grid IO91wm --spotters regional
+```
+
+- **Run `--update` first**, then about once a day. The first run fetches seven daily files (about 57 MB for 19–25 December); later runs fetch one. Raw files are deleted; small summaries stay in `data/`.
+- **Output:** the filter goes to stdout; the skimmer table and any warning go to stderr.
+- **On:** a skimmer must have spots in the newest saved day, and have used one of your `--bands` that week.
+- **Uptime:** hours it spotted ÷ hours when at least two neighbouring skimmers spotted on its bands. Dead bands and missing files don't count against it. Below 25% is dropped.
+- **Hears:** share of its neighbours' spots it also reported, on your bands. Used for display order only.
+- **No match:** no filter is printed; the message names the nearest active skimmer.
+- **Wrong or missing grid:** add a line to `skimmer_grid_overrides.csv`, then delete `data/` and run `--update` again to refresh the Hears figures.
+
+Tests: `python -m unittest test_spot_filter`
+
 ## Other files
 
+- **skimmer_finder.py** — node list, daily archive scoring and selection behind `--grid` and `--update`.
+- **research/uk_skimmers/** — why this method was chosen: report, grid evidence and archive test tools.
 - **adr/nc7j_filter_adr.md** — Architecture Decision Record documenting the iterative discovery of AR-Cluster V6 filter syntax, confirmed field lists, boolean/grouping grammar, and live-tested filter strings for contest use. Includes standing filters for general CW contest operation (ADR-8) and All Asia DX CW (ADR-10).
 - **research/na_clusters/** — North America DX cluster server research: methodology, ranking, live-verification results, and supporting reference docs (`nc7j_spotter_groups.md`, `rbn_reference_sites.md`).
 - **skills/** — Claude Code skill packages: `qrz-lookup.skill` (QRZ.com XML API callsign lookups) and `groupsio-fetch.skill` (authenticated groups.io access, with process doc `groupsio_access_process.md`).
