@@ -38,17 +38,17 @@ code{font:13.5px Consolas,Menlo,monospace} .k{color:var(--acc)} summary{cursor:p
 <li><b>No UK recipe or ready-made tool surfaced</b> in RBN-OPS, QRZ, eHam or the wider-web search.</li>
 <li><b>A fixed radius fails.</b> Within 150 km: London 9 nodes, Newcastle 0, Plymouth 0. Use nearest <i>N</i>, distance shown.</li>
 <li><b>The list must refresh.</b> 6 of 21 British Isles nodes were first seen under 30 days ago.<span class="sn"><b>M</b>. G7NVQ, M0NOJ, G0TMX-1, M0LTE, MM9SQL, GM0MAK. <a href="https://reversebeacon.net/nodes/">RBN node list</a>, 26 Dec, about 21:45 UTC.</span></li>
-<li><b>Compute is not the constraint.</b> Seven December days: 39–56 MB zipped, about 15 s to parse (estimate).</li>
-<li><b>Chief unknown: grid accuracy.</b> Grids are operator-entered. No published audit was found.</li>
+<li><b>Compute is not the constraint.</b> Two real files tested: an ordinary day parses in 0.6 s, the largest contest day in 13 s and 80 MB of memory.</li>
+<li><b>Grids look sound in the British Isles.</b> 16 of 19 callsigns checked match QRZ exactly; one, G7NVQ, differs by 58 km. No wider published audit was found.</li>
 </ul>
 
 <h2>Approach</h2>
-<p>Four researchers covered RBN-OPS on groups.io, the QRZ forums, eHam and the wider web, reading only. RBN’s node list and archive index were viewed directly; distances and parsing cost were then tested offline.</p>
+<p>Four researchers covered RBN-OPS on groups.io, the QRZ forums, eHam and the wider web, reading only. RBN’s node list and archive index were viewed directly; distances and scoring were then tested offline.</p>
 <ul>
 <li><b>Access.</b> groups.io and QRZ through an existing signed-in browser; eHam forums are public. One eHam review page showed a bot check and was left alone.</li>
 <li><b>Selection priority.</b> On the air, then reliable, then sensitive. Extra or slightly deaf spotters cost little.</li>
 <li><b>Constraint.</b> Same input, same output. No AI in the method.</li>
-<li><b>Not done.</b> No RBN archive was downloaded. Parsing figures come from synthetic files.</li>
+<li><b>Real files.</b> Two archives were profiled: 22 December (ordinary) and 28 November (CQ WW CW). The full seven-day run is still to do.</li>
 </ul>
 
 <h2>Findings in detail</h2>
@@ -73,28 +73,33 @@ code{font:13.5px Consolas,Menlo,monospace} .k{color:var(--acc)} summary{cursor:p
 
 <h3>3. Archive: cheap on most days, no grids</h3>
 <ul>
-<li>One zipped CSV per UTC day, 13 fields. Spotter call, band, SNR and time; <b>no spotter grid</b>. Join to the node list.<span class="sn"><b>R</b>. <a href="https://github.com/N7DR/rbn-analysis">N7DR rbn-analysis</a>. Has a trailing summary line; rows are not reliably in time order.</span></li>
+<li>One zipped CSV per UTC day, 13 fields. Spotter call, band, SNR and time; <b>no spotter grid</b>. Join to the node list.<span class="sn"><b>R</b>. <a href="https://github.com/N7DR/rbn-analysis">N7DR rbn-analysis</a>. Has a trailing summary line; the author warns of rows out of time order; neither tested file had any.</span></li>
 <li>25 December: 3.5 MB, 358,534 spots, 297 skimmers.<span class="sn">Size <b>M</b>, <a href="https://reversebeacon.net/raw_data/">archive index</a>. Counts <b>R</b>, <a href="https://sm7iun.se/rbn/statistics/">SM7IUN</a>.</span></li>
 <li>Worst case, CQ WW CW: 87 MB, about 8 M spots, 2.3 GB peak RAM in one tool. Stream it.<span class="sn"><b>R</b>. 28 Nov 2026 file size; RAM and row count from rbncompare on GitHub.</span></li>
-<li>Parsing: 1 M synthetic rows in 2.6 s. Seven days, about 5.7 M rows, implies about 15 s, before peer comparison.<span class="sn"><b>M</b> for the test, <b>I</b> for the projection. 19–25 Dec totals 55.8 MB. Row estimate scales from 25 Dec.</span></li>
+<li>Measured: 22 Dec, 401,298 rows, 0.6 s, 28 MB peak. 28 Nov, 8,047,661 rows, 12.9 s, 80 MB. No bad or out-of-order rows in either.<span class="sn"><b>M</b>. Downloads took 2.2 s and 6.7 s. Seven ordinary-plus-weekend days, about 5.7 M rows, should take roughly 10 s (<b>I</b>).</span></li>
 <li>Transfer: one user fetched 50 MB in about 6 s; another saw about 40 KB/s on a bad day.<span class="sn"><b>R</b>. N4ZR <a href="https://groups.io/g/RBN-OPS/message/7631">#7631</a>, N6TV <a href="https://groups.io/g/RBN-OPS/message/7630">#7630</a>, Jun 2024.</span></li>
 <li>Published by about 00:20 UTC on the one day checked. No schedule is stated, and a file has been missing before. Retry, then tolerate gaps.<span class="sn"><b>R</b>. SM7IUN result timestamps; <a href="https://groups.io/g/RBN-OPS/message/3760">#3760</a>, Nov 2019.</span></li>
 </ul>
 <figure><figcaption><b>Weekends dominate volume.</b> Archive size per day, MB zipped. Dark: Saturday and Sunday. Weekday median 4.1.<span class="sn"><b>M</b>. Sizes as listed by RBN. Any seven-day window includes one weekend.</span></figcaption><div class="scroll"><svg viewBox="0 0 680 214" role="img" aria-label="Daily archive zip size, 1 to 25 December 2026"><rect x="14.0" y="138.9" width="18.4" height="31.1" class="b1"><title>1 Dec: 3.9 MB</title></rect><text x="23.2" y="186" text-anchor="middle" class="mut">1</text><rect x="40.4" y="130.9" width="18.4" height="39.1" class="b1"><title>2 Dec: 4.9 MB</title></rect><text x="49.6" y="186" text-anchor="middle" class="mut">2</text><rect x="66.8" y="134.1" width="18.4" height="35.9" class="b1"><title>3 Dec: 4.5 MB</title></rect><text x="76.0" y="186" text-anchor="middle" class="mut">3</text><rect x="93.2" y="128.2" width="18.4" height="41.8" class="b1"><title>4 Dec: 5.2 MB</title></rect><text x="102.4" y="186" text-anchor="middle" class="mut">4</text><rect x="119.6" y="67.7" width="18.4" height="102.3" class="b2"><title>5 Dec: 12.8 MB</title></rect><text x="128.8" y="186" text-anchor="middle" class="mut">5</text><text x="128.8" y="62.7" text-anchor="middle">12.8</text><rect x="146.0" y="81.7" width="18.4" height="88.3" class="b2"><title>6 Dec: 11.1 MB</title></rect><text x="155.2" y="186" text-anchor="middle" class="mut">6</text><text x="155.2" y="76.7" text-anchor="middle">11.1</text><rect x="172.4" y="131.4" width="18.4" height="38.6" class="b1"><title>7 Dec: 4.8 MB</title></rect><text x="181.6" y="186" text-anchor="middle" class="mut">7</text><rect x="198.8" y="132.6" width="18.4" height="37.4" class="b1"><title>8 Dec: 4.7 MB</title></rect><text x="208.0" y="186" text-anchor="middle" class="mut">8</text><rect x="225.2" y="131.5" width="18.4" height="38.5" class="b1"><title>9 Dec: 4.8 MB</title></rect><text x="234.4" y="186" text-anchor="middle" class="mut">9</text><rect x="251.6" y="134.1" width="18.4" height="35.9" class="b1"><title>10 Dec: 4.5 MB</title></rect><text x="260.8" y="186" text-anchor="middle" class="mut">10</text><rect x="278.0" y="137.0" width="18.4" height="33.0" class="b1"><title>11 Dec: 4.1 MB</title></rect><text x="287.2" y="186" text-anchor="middle" class="mut">11</text><rect x="304.4" y="85.8" width="18.4" height="84.2" class="b2"><title>12 Dec: 10.6 MB</title></rect><text x="313.6" y="186" text-anchor="middle" class="mut">12</text><text x="313.6" y="80.8" text-anchor="middle">10.6</text><rect x="330.8" y="101.8" width="18.4" height="68.2" class="b2"><title>13 Dec: 8.6 MB</title></rect><text x="340.0" y="186" text-anchor="middle" class="mut">13</text><text x="340.0" y="96.8" text-anchor="middle">8.6</text><rect x="357.2" y="139.0" width="18.4" height="31.0" class="b1"><title>14 Dec: 3.9 MB</title></rect><text x="366.4" y="186" text-anchor="middle" class="mut">14</text><rect x="383.6" y="141.9" width="18.4" height="28.1" class="b1"><title>15 Dec: 3.5 MB</title></rect><text x="392.8" y="186" text-anchor="middle" class="mut">15</text><rect x="410.0" y="134.3" width="18.4" height="35.7" class="b1"><title>16 Dec: 4.5 MB</title></rect><text x="419.2" y="186" text-anchor="middle" class="mut">16</text><rect x="436.4" y="139.1" width="18.4" height="30.9" class="b1"><title>17 Dec: 3.9 MB</title></rect><text x="445.6" y="186" text-anchor="middle" class="mut">17</text><rect x="462.8" y="138.5" width="18.4" height="31.5" class="b1"><title>18 Dec: 3.9 MB</title></rect><text x="472.0" y="186" text-anchor="middle" class="mut">18</text><rect x="489.2" y="26.8" width="18.4" height="143.2" class="b2"><title>19 Dec: 18.0 MB</title></rect><text x="498.4" y="186" text-anchor="middle" class="mut">19</text><text x="498.4" y="21.8" text-anchor="middle">18.0</text><rect x="515.6" y="24.0" width="18.4" height="146.0" class="b2"><title>20 Dec: 18.3 MB</title></rect><text x="524.8" y="186" text-anchor="middle" class="mut">20</text><text x="524.8" y="19.0" text-anchor="middle">18.3</text><rect x="542.0" y="141.0" width="18.4" height="29.0" class="b1"><title>21 Dec: 3.6 MB</title></rect><text x="551.2" y="186" text-anchor="middle" class="mut">21</text><rect x="568.4" y="139.1" width="18.4" height="30.9" class="b1"><title>22 Dec: 3.9 MB</title></rect><text x="577.6" y="186" text-anchor="middle" class="mut">22</text><rect x="594.8" y="132.4" width="18.4" height="37.6" class="b1"><title>23 Dec: 4.7 MB</title></rect><text x="604.0" y="186" text-anchor="middle" class="mut">23</text><rect x="621.2" y="139.3" width="18.4" height="30.7" class="b1"><title>24 Dec: 3.8 MB</title></rect><text x="630.4" y="186" text-anchor="middle" class="mut">24</text><rect x="647.6" y="142.0" width="18.4" height="28.0" class="b1"><title>25 Dec: 3.5 MB</title></rect><text x="656.8" y="186" text-anchor="middle" class="mut">25</text><text x="656.8" y="137.0" text-anchor="middle">3.5</text><text x="10" y="206" class="mut">December 2026, UTC day</text></svg></div></figure>
 
 <h3>4. Separating outage from propagation</h3>
-<p>Score each node against its neighbours, not against the clock.<span class="sn"><b>I</b>. Proposed here; not found in any source and not yet tested on real data.</span></p>
-<div class="scroll"><table><tr><th>Observation, per band and hour<th>Reading<th>Effect</tr>
+<p>Score each node against its neighbours, not against the clock.<span class="sn">Proposed here; not found in any source. Tried on two real days, British Isles nodes only.</span></p>
+<div class="scroll"><table><tr><th>Observation, per hour<th>Reading<th>Effect</tr>
 <tr><td>Two or more peers spot; node silent<td>Node outage<td>Counts against node
 <tr><td>Node and peers silent<td>Band closed<td>Ignored
 <tr><td>All RBN silent, or file missing<td>Network outage<td>Ignored
-<tr><td>Node never spots on that band<td>Not covered<td>Ignored</table></div>
+<tr><td>Node never uses the peers’ bands<td>Not covered<td>Ignored</table></div>
 <ul>
-<li><b>Reliability</b> = band-hours node spotted ÷ band-hours expected.</li>
+<li><b>Reliability</b> = hours node spotted ÷ hours two or more peers spotted on its bands.<span class="sn"><b>M</b>. A first version scored each band separately. It marked G3YPP 54% on 22 Dec though it spotted in all 24 hours: it was penalising weak reception, not outage.</span></li>
 <li><b>Sensitivity</b> = share of peers’ distinct (DX call, band, hour) the node also reported.</li>
+<li><b>It finds outages.</b> On 28 November G3AKX was up 1 hour of 24 and G0TMX 6; both were up 24 of 24 on 22 December.<span class="sn"><b>M</b>. Causes unknown. The archive shows silence, not why.</span></li>
+<li><b>One day misleads.</b> Of 19 British Isles nodes active on 22 December, 8 were absent on 28 November, a contest day.<span class="sn"><b>M</b>. G0TMX-1, G6AD, G7NVQ, G7SOZ, M0NOJ, GM0MAK, MM9SQL, GI4DOH absent from the archive; some had not yet joined RBN.</span></li>
 <li><b>Peers</b> must be other sites. Nodes sharing a site fail together.</li>
 <li><b>Blind spots.</b> A band dead all week looks “not covered”. Sparse areas such as northern Scotland need distant peers, which blurs the propagation test.</li>
 </ul>
+
+<div class="scroll"><table><tr><th>22 December<th class=n>Hours up<th class=n>Peers’ spots also heard</tr>
+<tr><td>MM0ZBH<td class=n>24/24<td class=n>57%<tr><td>GM0MAK<td class=n>20/21<td class=n>55%<tr><td>GM0UDL<td class=n>24/24<td class=n>51%<tr><td>EI4HQ<td class=n>24/24<td class=n>49%<tr><td>G3AKX<td class=n>24/24<td class=n>43%<tr><td>G4IRN, MM9PSY<td class=n>24/24<td class=n>41%<tr><td>G3BJ<td class=n>9/23<td class=n>34%<tr><td>G4ZFE<td class=n>24/24<td class=n>31%<tr><td>G0KTN, G0TMX, M0NOJ<td class=n>24/24<td class=n>29%<tr><td>GI4DOH, MM9SQL<td class=n>24/24<td class=n>26%<tr><td>G3YPP, G7SOZ<td class=n>24/24<td class=n>24%<tr><td>G0TMX-1<td class=n>12/21<td class=n>16%<tr><td>G7NVQ<td class=n>24/24<td class=n>15%<tr><td>G6AD<td class=n>6/24<td class=n>15%</table></div>
 
 <h3>5. Cluster filters: the list must be translated</h3>
 <ul>
@@ -129,8 +134,9 @@ code{font:13.5px Consolas,Menlo,monospace} .k{color:var(--acc)} summary{cursor:p
 </ol>
 <p><b class="k">Settle before release</b></p>
 <ul>
-<li><b>Grid accuracy.</b> Check the British Isles entries with their operators or other evidence.</li>
+<li><b>Grid accuracy.</b> 19 of 20 British Isles callsigns compared with QRZ. 16 match exactly; M0LTE differs by 7 km, EI7KD 18 km, G7NVQ 58 km. MM9PSY has no QRZ record. Ask G7NVQ; keep the RBN grid meanwhile.<span class="sn"><b>M</b>. Agreement is supporting evidence, not proof: one operator may have entered both. Near-Europe grids are unchecked.</span></li>
+<li><b>Missing locations.</b> The archive holds nodes the node list did not show, such as G3BJ and M9PSY-2. Keep a cumulative roster, not one snapshot.</li>
 <li><b>Node-list retrieval.</b> Checked 26 Dec: robots.txt allows <code>/nodes/</code>, and blocks only <code>/raw_data/</code>. Dated files sit on <code>data.reversebeacon.net</code>, whose robots.txt has no disallow rules. Ask RBN before polling either on a schedule.</li>
-<li><b>Real-file test.</b> Confirm fields, speed and memory on one ordinary day and one contest day.</li>
+<li><b>Seven-day run.</b> Set the reliability cut-off from a full week, including near-Europe peers.</li>
 </ul>
 </main></body></html>
