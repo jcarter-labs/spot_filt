@@ -22,7 +22,7 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 </style></head><body><main>
 <h1>spot_filter: project status</h1>
 <p class="by">27 December 2026</p>
-<p><b>The tool works end to end on AR-Cluster V6. CC Cluster and DXSpider filters are not written yet,</b> and that is the main gap for UK users. All 55 tests pass.</p>
+<p><b>The tool works end to end on AR-Cluster V6. DXSpider and CC Cluster filters are designed but not built.</b> CC Cluster can only filter by country or state, so it will never match the other two. All 58 tests pass.</p>
 <p>An old QRZ password was published in this repository. On 27 December the owner changed it and it was removed from the history.</p>
 
 <h2>Goal</h2>
@@ -52,8 +52,9 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <tr><td>AR-Cluster V6 filters</td><td>Working; used live on NC7J</td></tr>
 <tr><td>Skimmer finder (<code>--grid</code>, <code>--update</code>)</td><td>Working; saved data covers 20&ndash;26 December</td></tr>
 <tr><td>UK research report</td><td>Written; includes the live test</td></tr>
-<tr><td>CC Cluster and DXSpider filters</td><td class="open">Not started; choosing either gives an error</td></tr>
-<tr><td>Tests</td><td>55 of 55 pass (40 for the tool, 11 for the research scripts, 4 for the QRZ skill)</td></tr>
+<tr><td>CC Cluster and DXSpider filters</td><td class="open">Designed, not built; choosing either gives an error</td></tr>
+<tr><td>Tests</td><td>58 of 58 pass (40 for the tool, 11 research, 4 QRZ skill, 3 manuals)</td></tr>
+<tr><td>Cluster manuals</td><td>In <code>manuals/</code> on this PC; Git ignores the copies and keeps the script that fetches them</td></tr>
 <tr><td>GitHub</td><td class="open">Public; old password removed from the history</td></tr>
 </table></div>
 
@@ -114,14 +115,101 @@ python spot_filter.py --grid IO91wm --spotters regional | Set-Clipboard</code></
 <h3>Speed</h3>
 <p>The latest seven-day download took 10 seconds; the first took 25. Choosing skimmers from saved data takes about 0.2 seconds.</p>
 
+<h2>Three clusters, three filters</h2>
+<p><b>AR-Cluster works today. DXSpider can do nearly the same job. CC Cluster can filter only by country or state, not by skimmer.</b> The DXSpider and CC Cluster parts below are a proposal: they come from the manuals and have not been built or tried live.</p>
+
+<h3>Why support all three</h3>
+<p>Each cluster runs one of three programs, and each program has its own filter language. A filter for one gives an error on another. Supporting all three lets an operator use whichever cluster is close, reliable or already set up in their logger, and keep a backup if the first goes down.</p>
+<div class="scroll"><table>
+<tr><th></th><th>AR-Cluster 6</th><th>DXSpider</th><th>CC Cluster</th></tr>
+<tr><td>Flag</td><td><code>--cluster ar6</code> (default)</td><td><code>--cluster dxspider</code></td><td><code>--cluster cc</code></td></tr>
+<tr><td>State</td><td>Works</td><td class="open">Gives an error today</td><td class="open">Gives an error today</td></tr>
+<tr><td>Example node</td><td>NC7J</td><td>W3LPL, WB3FFV</td><td>W4MYA, N2WQ</td></tr>
+<tr><td>Picks individual skimmers?</td><td>Yes, exact callsign</td><td>Yes, by start of callsign</td><td class="open">No: country or state only</td></tr>
+<tr><td>Lines to send</td><td>1</td><td>4</td><td>5</td></tr>
+<tr><td>Skimmer spots</td><td>Part of the filter</td><td>Must be turned on</td><td>Must be turned on</td></tr>
+</table></div>
+
+<h3>The same request in each language</h3>
+<p>London, regional, 40, 20 and 15 m, using the current 13 skimmers.</p>
+<p><b>AR-Cluster 6</b> (built, tested on NC7J)</p>
+<pre><code>SET DX FILTER Skimmer AND NOT SkimBusted AND Mode=CW AND (Band=40 OR Band=20 OR Band=15) AND (Spotter=[G4ZFE-#,M0NOJ-#,G7SOZ-#,G0TMX-#,G7NVQ-#,G3AKX-#,M0LTE-#,G0TMX-1-#,ON6URE-1-#,PA5KT-4-#,G0KTN-#,ON6URE-2-#,PE5TT-#])</code></pre>
+<p><b>DXSpider</b> (proposed)</p>
+<pre><code>clear/rbn all
+accept/rbn 1 on 40m,20m,15m and by G4ZFE,M0NOJ,G7SOZ,G0TMX,G7NVQ,G3AKX,M0LTE,ON6URE,PA5KT,G0KTN,PE5TT
+set/skimmer cw
+show/filter</code></pre>
+<ul>
+<li>DXSpider drops suffixes such as <code>-1</code>, so 13 skimmers become 11 callsigns. It cannot tell <code>G0TMX</code> from <code>G0TMX-1</code>.</li>
+<li>It merges reports of the same station into one spot, so far fewer spots arrive than on NC7J.</li>
+<li>This affects skimmer spots only. Spots typed in by people follow a separate filter and would still appear.</li>
+</ul>
+<p><b>CC Cluster</b> (proposed)</p>
+<pre><code>SET/NOFILTER
+SET/FILTER DOC/PASS G,ON,PA
+SET/FILTER DXBM/PASS 40-CW,20-CW,15-CW
+SET/SKIMMER
+SH/FILTER</code></pre>
+<ul>
+<li><b>This is a much looser filter.</b> It passes every spotter in England, Belgium and the Netherlands, not 13 chosen skimmers. Ranking and the 100 and 400 km limits cannot be applied.</li>
+<li><code>40-CW</code> means the CW part of the band. Any mode heard there gets through.</li>
+<li><code>SET/NOFILTER</code> clears all the user's existing filters, so the tool must warn first.</li>
+</ul>
+
+<h3>Knowing which flag to use</h3>
+<p>The cluster says what it runs when you log in. NC7J's prompt ends in <code>arc6&gt;</code>. W3LPL's welcome text says <code>DXSpider</code>, and W4MYA's says <code>CC-Cluster</code>.</p>
+
+<h3>Confirming the filter took effect</h3>
+<div class="scroll"><table>
+<tr><th>Cluster</th><th>Ask with</th><th>Look for</th><th>Evidence</th></tr>
+<tr><td>AR-Cluster 6</td><td><code>show/dx/options</code></td><td><code>DX filter set to:</code> right after pasting, listing all 13 skimmers</td><td>Seen on NC7J</td></tr>
+<tr><td>DXSpider</td><td><code>show/filter</code></td><td>A line starting <code>filter 1 accept</code> with the bands and all 11 callsigns</td><td>Expected from the manual's <code>filter 1 reject</code> example</td></tr>
+<tr><td>CC Cluster</td><td><code>SH/FILTER</code></td><td>The countries under DOC and the slots under DXBM</td><td>Command is in the manual; its reply is not</td></tr>
+</table></div>
+<p>Then check the spots: on AR-Cluster and DXSpider, every skimmer after <code>DX de</code> should be on the list. On CC Cluster, check only that the country is right.</p>
+
+<h3>Proposed way to use it</h3>
+<p>The user names a cluster and never has to remember its type.</p>
+<ol>
+<li><b>List your clusters once,</b> in a small file, <code>my_clusters.csv</code>:
+<pre><code>name,type
+nc7j,ar6
+w3lpl,dxspider
+w4mya,cc</code></pre></li>
+<li><b>Ask for a filter by cluster name.</b> <code>--copy</code> puts only the commands on the clipboard.
+<pre><code>python spot_filter.py --grid IO91wm --spotters regional --for w3lpl --copy</code></pre></li>
+<li><b>Read the summary, then paste into that cluster.</b>
+<pre><code>W3LPL: DXSpider, 4 lines copied
+Matches: 11 callsigns covering 13 skimmers, on 40, 20, 15 m
+Paste into the W3LPL window, then press Enter.
+Expect: "filter 1 accept ..." listing 11 callsigns</code></pre></li>
+<li><b>Check the reply.</b> Copy what the cluster answered and run:
+<pre><code>python spot_filter.py --check --for w3lpl
+
+OK: 3 bands and 11 of 11 callsigns match</code></pre></li>
+</ol>
+<ul>
+<li><code>--for all</code> would print all three filters under clear headings, to view or save. It would not copy them, so the wrong one cannot be pasted by accident.</li>
+<li><code>--cluster</code> would still work for a cluster that is not in the file.</li>
+<li>For CC Cluster the summary would say <code>APPROXIMATE: whole countries, not the 13 skimmers</code>.</li>
+</ul>
+
+<h3>Decisions needed</h3>
+<ol>
+<li><b>Is the country-level CC Cluster filter worth having?</b> Recommended: build DXSpider first, and add CC Cluster later, marked approximate.</li>
+<li><b>Is <code>--for NAME</code> with <code>--copy</code> and <code>--check</code> the right way to use it?</b></li>
+<li><b>Which DXSpider cluster should be used for the live test?</b> W3LPL has already been shown to carry skimmer spots.</li>
+</ol>
+
 <h2>Yet to accomplish</h2>
 <ol>
-<li><b>Ask GitHub Support to purge the old commits,</b> which can still be opened by ID.</li>
-<li><b>Add DXSpider and CC Cluster filters.</b> Their commands differ from AR-Cluster's. DXSpider also drops the suffix from skimmer callsigns, so it cannot tell <code>G0TMX</code> from <code>G0TMX-1</code>. Each needs a live test.</li>
+<li><b>Build DXSpider filters</b> and test them live.</li>
+<li><b>Decide on CC Cluster,</b> given that it cannot pick individual skimmers.</li>
+<li><b>Build the cluster-name interface</b> (<code>--for</code>, <code>--copy</code>, <code>--check</code>) if approved.</li>
 <li><b>Test the continent filter</b> (<code>--cont AS</code>) during a real contest.</li>
-<li><b>Check the filter on <code>N6YU-8</code></b> if the logging software uses that login.</li>
-<li><b>Sort out loose files:</b> <code>spot_filt.cmd</code> is uncommitted. A shortcut in <code>C:\Users\johnn\bin</code> points to a folder that no longer exists.</li>
+<li><b>Check the filter on <code>N6YU-8</code></b> if the logging software uses that login. From any NC7J login, <code>show dx options N6YU-8</code> should display it.</li>
 </ol>
+<p class="note">Closed by choice: asking GitHub to purge old commits, and further local password cleanup.</p>
 <h3>Known limits</h3>
 <ul>
 <li><b>Grid squares are entered by skimmer operators.</b> Of 19 callsigns checked against QRZ, 16 matched exactly; G7NVQ differed by 58 km.</li>

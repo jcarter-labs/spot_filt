@@ -98,6 +98,7 @@ Tests: `python -m unittest test_spot_filter`
 - **research/uk_skimmers/** — why this method was chosen: report, grid evidence and archive test tools.
 - **adr/nc7j_filter_adr.md** — Architecture Decision Record documenting the iterative discovery of AR-Cluster V6 filter syntax, confirmed field lists, boolean/grouping grammar, and live-tested filter strings for contest use. Includes standing filters for general CW contest operation (ADR-8) and All Asia DX CW (ADR-10).
 - **research/na_clusters/** — North America DX cluster server research: methodology, ranking, live-verification results, and supporting reference docs (`nc7j_spotter_groups.md`, `rbn_reference_sites.md`).
+- **manuals/** — fetches local copies of the AR-Cluster 6, CC Cluster and DXSpider manuals.
 - **skills/** — Claude Code skill packages: `qrz-lookup.skill` (QRZ.com XML API callsign lookups) and `groupsio-fetch.skill` (authenticated groups.io access, with process doc `groupsio_access_process.md`).
 
 ## Filter reference
