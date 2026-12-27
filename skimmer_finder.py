@@ -26,7 +26,7 @@ WINDOW_DAYS = 7
 MIN_UPTIME = 0.25        # drop only persistently intermittent nodes
 PEER_KM = 500
 MIN_PEERS = 5            # sparse areas: use the nearest five instead
-STALE_DAYS = 2
+STALE_DAYS = 5
 NODE_REFRESH_S = 20 * 3600
 UPDATE_BUDGET_S = 55     # whole update, network and parsing
 MAX_ZIP = 150_000_000
@@ -171,6 +171,27 @@ def load_days(data=DATA, newest=None):
     first = last - dt.timedelta(days=WINDOW_DAYS - 1)
     days = {f.stem[4:]: _read_json(f) for f in files if f.stem[4:] >= f"{first:%Y%m%d}"}
     return {d: v for d, v in days.items() if _current(v)}
+
+
+def data_age(data=DATA, today=None):
+    """Days since the newest saved day, or None if there is no data. Yesterday is as new as it gets."""
+    files = sorted(data.glob("day_????????.json"))
+    if not files or not (data / "nodes.json").exists():
+        return None
+    newest = dt.datetime.strptime(files[-1].stem[4:], "%Y%m%d").date()
+    return ((today or dt.datetime.now(dt.timezone.utc).date()) - newest).days
+
+
+def data_status(data=DATA):
+    """One line on the saved data, for --status."""
+    age = data_age(data)
+    if age is None:
+        return "none; run --update"
+    days = sorted(f.stem[4:] for f in data.glob("day_????????.json"))
+    qrz = data / "qrz_grids.json"
+    n = sum(map(bool, _read_json(qrz).values())) if qrz.exists() else 0
+    return (f"{len(days)} day(s), {days[0]} to {days[-1]}, {'older than' if age > STALE_DAYS else 'within'} "
+            f"{STALE_DAYS} days; {len(_read_json(data / 'nodes.json')['nodes'])} skimmers known; {n} grids from QRZ")
 
 
 # ---------- online update ----------

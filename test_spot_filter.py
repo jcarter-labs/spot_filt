@@ -289,10 +289,14 @@ class Update(Tmp):
 
 
 class CommandLine(Tmp):
-    def run_cli(self, *args):
+    def run_cli(self, *args, typed=None):
+        """typed: what the user answers at a prompt; None means no terminal."""
+        self.stdin = io.StringIO(f"{typed}\n")
+        self.stdin.isatty = lambda: typed is not None
         out, err = io.StringIO(), io.StringIO()
         code = 0
         with mock.patch("sys.argv", ["spot_filter.py", *args]), \
+                mock.patch("sys.stdin", self.stdin), \
                 mock.patch.object(f, "find", lambda g, t, b: self.find(g, t, b)), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             try:
@@ -314,6 +318,59 @@ class CommandLine(Tmp):
         readme = (Path(__file__).parent / "README.md").read_text(encoding="utf-8")
         table = set(re.findall(r"--[a-z][a-z-]+", readme[readme.index("### Options"):readme.index("### Examples")]))
         self.assertEqual(flags, table)
+
+    def test_dxspider(self):
+        code, out, err = self.run_cli("--cluster", "dxspider", "--spotters", "regional", "--call-prefix", "g,m")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(out.splitlines(), [
+            "clear/rbn all",
+            "accept/rbn 1 on 40m,20m,15m and by W6YX,AK6RI,N6TV,K6FOD,WA7LNW,ND7K,K7CO,NG7M,N7VVX,N7TUG,KD7EFG,KW7MM"
+            " and call G,M",
+            "set/skimmer cw", "show/filter"])
+        self.assertIn("and call_state BC,AB\n", self.run_cli("--cluster", "dxspider", "--state", "bc,ab")[1])
+        code, out, err = self.run_cli("--cluster", "dxspider", "--cont", "EU")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("continent", err)
+
+    def test_cc_cluster_is_gone(self):
+        self.assertEqual(self.run_cli("--cluster", "cc")[0], 2)
+
+    def test_status_lists_every_option_and_value(self):
+        with mock.patch.object(f, "data_status", lambda: "none"):
+            code, out, _ = self.run_cli("--status", "--grid", "IO91wm", "--cluster", "dxspider")
+        self.assertEqual(code, 0)
+        self.assertNotIn("SET DX", out)
+        self.assertRegex(out, r"--grid +IO91wm ")
+        self.assertRegex(out, r"--cluster +dxspider ")
+        flags = set(re.findall(r"--[a-z][a-z-]+", self.run_cli("--help")[1])) - {"--help"}
+        self.assertEqual(flags, set(re.findall(r"^--[a-z][a-z-]+", out, re.M)))
+
+    def ask(self, age, typed):
+        """Run --grid with data this old; return (update called, stdout, stderr)."""
+        self.update()
+        with mock.patch.object(f, "data_age", lambda: age), mock.patch.object(f, "update") as up:
+            _, out, err = self.run_cli("--grid", "IO91wm", "--bands", "20", typed=typed)
+        return up.called, out, err
+
+    def test_asks_before_updating_old_or_missing_data(self):
+        for age in (6, None):
+            called, out, err = self.ask(age, "y")
+            self.assertTrue(called)
+            self.assertIn("[y/N]", err)
+            self.assertTrue(out.startswith("SET DX FILTER"))     # prompt never reaches the clipboard
+        self.assertFalse(self.ask(6, "")[0])
+
+    def test_no_question_when_recent_or_no_terminal(self):
+        for age, typed in ((5, "y"), (1, "y"), (9, None)):
+            called, _, err = self.ask(age, typed)
+            self.assertFalse(called)
+            self.assertNotIn("[y/N]", err)
+
+    def test_data_age(self):
+        self.assertIsNone(f.data_age(self.data))
+        self.update()
+        self.assertEqual(f.data_age(self.data, NOW.date()), 1)
+        self.assertIn("7 day(s), 20261219 to 20261225", f.data_status(self.data))
 
     def test_no_160_80_warning(self):
         self.assertEqual(self.run_cli("--bands", "160,80")[2], "")

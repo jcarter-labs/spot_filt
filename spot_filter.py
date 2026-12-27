@@ -58,17 +58,21 @@ def render_ar6(spec: FilterSpec) -> str:
     return "SET DX FILTER " + " AND ".join(parts)
 
 
-def render_cc(spec: FilterSpec) -> str:
-    raise NotImplementedError("CC Cluster grammar not yet implemented")
-
-
 def render_dxspider(spec: FilterSpec) -> str:
-    raise NotImplementedError("DX Spider grammar not yet implemented")
+    """Syntax from the DXSpider wiki. RBN spots carry base callsigns only, and 'by' matches prefixes."""
+    if spec.cont:
+        raise ValueError("DXSpider cannot filter by continent; leave out --cont")
+    calls = dict.fromkeys(finder.base_call(s.removesuffix("-#")) for s in spec.spotters)
+    rule = f"on {','.join(f'{b}m' for b in spec.bands)} and by {','.join(calls)}"
+    if spec.state:
+        rule += f" and call_state {','.join(spec.state)}"
+    if spec.call_prefix:
+        rule += f" and call {','.join(spec.call_prefix)}"
+    return "\n".join(["clear/rbn all", f"accept/rbn 1 {rule}", f"set/skimmer {spec.mode.lower()}", "show/filter"])
 
 
 RENDERERS = {
     "ar6": render_ar6,
-    "cc": render_cc,
     "dxspider": render_dxspider,
 }
 
@@ -98,6 +102,41 @@ def spotters_near(grid: str, tier: str, bands: list[int]) -> list[str]:
         raise finder.FinderError(msg)
     print(finder.table(chosen, info) + "\n", file=sys.stderr)
     return [f"{g['call']}-#" for g in chosen]
+
+
+def offer_update():
+    """Ask before going online if saved data is missing or old. stderr only: stdout may be the clipboard."""
+    age = finder.data_age()
+    if (age is not None and age <= finder.STALE_DAYS) or not sys.stdin.isatty():
+        return
+    why = "There is no skimmer data yet." if age is None else f"Skimmer data is {age} days old."
+    print(f"{why} Download it now? This can take up to a minute. [y/N] ", end="", file=sys.stderr, flush=True)
+    try:
+        yes = input().strip().lower() in ("y", "yes")
+    except EOFError:
+        yes = False
+    if yes:
+        finder.update(log=lambda m: print(m, file=sys.stderr))
+
+
+def status(args) -> str:
+    """Every option with its value on this command line and what it accepts."""
+    rows = [
+        ("Option", "Value now", "Accepts"),
+        ("--bands", args.bands, ",".join(map(str, sorted(VALID_BANDS, reverse=True)))),
+        ("--spotters", args.spotters, ", ".join(SPOTTER_TIERS)),
+        ("--grid", args.grid or "not set (California lists)", "4 or 6 characters, e.g. IO91 or IO91wm"),
+        ("--state", args.state or "not set", "US states, Canadian provinces, e.g. WV or BC,AB"),
+        ("--cont", args.cont or "not set", ", ".join(sorted(VALID_CONTINENTS))),
+        ("--call-prefix", args.call_prefix or "not set", "callsign starts, e.g. JA or G,M"),
+        ("--cluster", args.cluster, ", ".join(RENDERERS)),
+        ("--update", "action", "no value"),
+        ("--qrz-grid-lookup", "action", "no value"),
+        ("--status", "action", "no value"),
+    ]
+    w = [max(len(r[c]) for r in rows) + 2 for c in (0, 1)]
+    lines = [f"{a:<{w[0]}}{b:<{w[1]}}{c}" for a, b, c in rows]
+    return "\n".join(lines + ["", f"Saved data: {finder.data_status()}"])
 
 
 def main():
@@ -139,7 +178,11 @@ def main():
     )
     parser.add_argument(
         "--cluster", choices=RENDERERS.keys(), default="ar6",
-        help="Cluster type: ar6, cc, dxspider. Default: ar6"
+        help="Cluster type: ar6 or dxspider. Default: ar6"
+    )
+    parser.add_argument(
+        "--status", action="store_true",
+        help="List every option with its current and allowed values, and the saved data, then exit"
     )
 
     dx_group = parser.add_mutually_exclusive_group()
@@ -158,12 +201,19 @@ def main():
 
     args = parser.parse_args()
 
+    if args.status:
+        print(status(args))
+        return
+
     if args.update or args.qrz_grid_lookup:
         try:
             if args.update:
                 finder.update()
             if args.qrz_grid_lookup:
                 finder.qrz_grids(input("QRZ username: ").strip(), getpass.getpass("QRZ password (hidden): "))
+        except EOFError:
+            print("Error: run this in your own terminal window", file=sys.stderr)
+            sys.exit(1)
         except finder.FinderError as e:
             print(f"Error: {e}", file=sys.stderr)
             sys.exit(1)
@@ -182,6 +232,7 @@ def main():
     spotters = SPOTTER_TIERS[args.spotters]
     if args.grid:
         try:
+            offer_update()
             spotters = spotters_near(args.grid, args.spotters, bands)
         except (finder.FinderError, ValueError) as e:
             print(f"Error: {e}", file=sys.stderr)
@@ -198,7 +249,7 @@ def main():
     renderer = RENDERERS[args.cluster]
     try:
         print(renderer(spec))
-    except NotImplementedError as e:
+    except ValueError as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
 

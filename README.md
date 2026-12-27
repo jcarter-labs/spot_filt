@@ -2,9 +2,9 @@
 
 ## TL;DR
 
-Makes a filter so your DX cluster shows only spots from skimmers near you. Works on AR-Cluster 6 nodes such as NC7J.
+Makes a filter so your DX cluster shows only spots from skimmers near you. Works on AR-Cluster 6 nodes such as NC7J. DXSpider support is new and not yet tested live.
 
-1. **Get skimmer data.** Do this first, then about once a day:
+1. **Get skimmer data.** Do this first. After that, `--grid` offers to update when the data is more than 5 days old:
    ```
    python spot_filter.py --update
    ```
@@ -16,6 +16,8 @@ Makes a filter so your DX cluster shows only spots from skimmers near you. Works
 
 - **`--qrz-grid-lookup` is optional.** Run it between steps 1 and 2 only if you want skimmers that list no grid square to be considered. It needs your own QRZ login.
 - **In the western US?** Leave out `--grid` to use the built-in list, and skip step 1.
+- **On a DXSpider cluster?** Add `--cluster dxspider`. It gives four lines to paste; the reply to `show/filter` should list your skimmers.
+- **Not sure what you can set?** Run `python spot_filter.py --status`.
 - **No filter printed?** No skimmer is close enough. Use `--spotters regional` instead of `local`.
 
 ## Overview
@@ -39,7 +41,7 @@ DX cluster filter configuration for contest band monitoring on the NC7J AR-Clust
 
 Generates a one-line `SET DX FILTER` command string that you paste into N1MM's cluster command window (or any telnet client connected to an AR-Cluster V6 node). The script does not connect to the cluster itself — it only builds the command string. Only `--update` and `--qrz-grid-lookup` go online.
 
-`--cluster dxspider` is planned but returns an error for now. `--cluster cc` also returns an error: a live test on N2WQ (CC Cluster 3.397, 27 December 2026) found no way to filter by skimmer callsign.
+CC Cluster is not supported: a live test on N2WQ (CC Cluster 3.397, 27 December 2026) found no way to filter by skimmer callsign.
 
 ### How to run
 
@@ -48,9 +50,10 @@ From anywhere (if installed to PATH) or from the `spot_filt` directory:
 ```
 python spot_filter.py [--bands LIST] [--spotters {local,regional}] [--grid GRID]
                       [--state LIST | --cont CODE | --call-prefix LIST]
-                      [--cluster {ar6,cc,dxspider}]
+                      [--cluster {ar6,dxspider}]
 python spot_filter.py --update
 python spot_filter.py --qrz-grid-lookup
+python spot_filter.py --status
 python spot_filter.py --help
 ```
 
@@ -65,14 +68,17 @@ python spot_filter.py --help
 | `--state` | LIST | — | Only spots of stations in these US states or Canadian provinces, such as `WV` or `BC,AB,ON`. |
 | `--cont` | CODE | — | Only spots of stations on one continent: AF, AN, AS, EU, NA, OC or SA. |
 | `--call-prefix` | LIST | — | Only spots of callsigns starting with these prefixes, such as `JA` or `G,M,F`. |
-| `--cluster` | ar6, cc or dxspider | `ar6` | Cluster software. Only `ar6` (AR-Cluster V6) works so far; the others return an error. |
+| `--cluster` | ar6 or dxspider | `ar6` | Cluster software: AR-Cluster 6, or DXSpider (not yet tested live). |
 | `--update` | — | — | Go online: download the RBN node list and any missing daily files from the last 7 days, then exit. |
+| `--status` | — | — | List every option with its current and allowed values, and the age of the saved data, then exit. |
 | `--qrz-grid-lookup` | — | — | Go online: look up the operator's QRZ grid for skimmers that list none, then exit. Asks for your own QRZ login and never saves it. |
 
 - Every option is optional. With none, you get the `local` list on 40, 20 and 15 m.
 - Use only one of `--state`, `--cont` and `--call-prefix`.
 - Write lists with commas and no spaces.
 - `--update` and `--qrz-grid-lookup` print no filter. Use both together to run the update first; filter options are ignored.
+- With `--grid`, if the saved data is missing or more than 5 days old, you are asked whether to download it first.
+- DXSpider: skimmer suffixes such as `-1` are ignored, `--cont` is not available, and existing RBN filters are cleared first.
 - In PowerShell, add `| Set-Clipboard` to copy the filter.
 - NC7J keeps your filter after you log out. A new filter replaces the old one completely.
 
