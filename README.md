@@ -1,5 +1,25 @@
 # spot_filter
 
+## TL;DR
+
+Makes a filter so your DX cluster shows only spots from skimmers near you. Works on AR-Cluster 6 nodes such as NC7J.
+
+1. **Get skimmer data.** Do this first, then about once a day:
+   ```
+   python spot_filter.py --update
+   ```
+2. **Make your filter.** Use your own grid square and bands. This copies it to the clipboard:
+   ```
+   python spot_filter.py --grid IO91wm --spotters regional --bands 40,20,15 | Set-Clipboard
+   ```
+3. **Paste it into your cluster window** and press Enter. Look for `DX filter set to:`.
+
+- **`--qrz-grid-lookup` is optional.** Run it between steps 1 and 2 only if you want skimmers that list no grid square to be considered. It needs your own QRZ login.
+- **In the western US?** Leave out `--grid` to use the built-in list, and skip step 1.
+- **No filter printed?** No skimmer is close enough. Use `--spotters regional` instead of `local`.
+
+## Overview
+
 DX cluster filter configuration for contest band monitoring on the NC7J AR-Cluster node (`dxc.nc7j.com:7373`).
 
 ## Program Flow
@@ -19,7 +39,7 @@ DX cluster filter configuration for contest band monitoring on the NC7J AR-Clust
 
 Generates a one-line `SET DX FILTER` command string that you paste into N1MM's cluster command window (or any telnet client connected to an AR-Cluster V6 node). The script does not connect to the cluster itself — it only builds the command string. Only `--update` and `--qrz-grid-lookup` go online.
 
-CC Cluster and DX Spider grammars are stubbed out but not yet implemented. Selecting `--cluster cc` or `--cluster dxspider` will return an error.
+`--cluster dxspider` is planned but returns an error for now. `--cluster cc` also returns an error: a live test on N2WQ (CC Cluster 3.397, 27 December 2026) found no way to filter by skimmer callsign.
 
 ### How to run
 

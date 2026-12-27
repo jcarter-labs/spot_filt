@@ -22,7 +22,23 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 </style></head><body><main>
 <h1>spot_filter: project status</h1>
 <p class="by">27 December 2026</p>
-<p><b>The tool works end to end on AR-Cluster V6. DXSpider and CC Cluster filters are designed but not built.</b> CC Cluster has no documented way to pass a list of chosen skimmers. All 58 tests pass.</p>
+<h2>TL;DR</h2>
+<ul>
+<li><b>Works now:</b> filters for AR-Cluster 6, tested live on NC7J.</li>
+<li><b>Next:</b> DXSpider filters.</li>
+<li><b>Recommended to drop:</b> CC Cluster. A live test showed it cannot filter by skimmer callsign.</li>
+</ul>
+<p>To use it, run these in order:</p>
+<ol>
+<li><b>Get skimmer data,</b> first time and then about once a day:
+<pre><code>python spot_filter.py --update</code></pre></li>
+<li><b>Optional:</b> place skimmers that list no grid square, using your own QRZ login. Most users can skip this.
+<pre><code>python spot_filter.py --qrz-grid-lookup</code></pre></li>
+<li><b>Make the filter</b> for your grid square and copy it:
+<pre><code>python spot_filter.py --grid IO91wm --spotters regional --bands 40,20,15 | Set-Clipboard</code></pre></li>
+<li><b>Paste it into the cluster window,</b> press Enter, and look for <code>DX filter set to:</code>.</li>
+</ol>
+<p><b>The tool works end to end on AR-Cluster V6. DXSpider filters are designed but not built.</b> All 58 tests pass.</p>
 <p>An old QRZ password was published in this repository. On 27 December the owner changed it and it was removed from the history.</p>
 
 <h2>Goal</h2>
@@ -52,7 +68,8 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <tr><td>AR-Cluster V6 filters</td><td>Working; used live on NC7J</td></tr>
 <tr><td>Skimmer finder (<code>--grid</code>, <code>--update</code>)</td><td>Working; saved data covers 20&ndash;26 December</td></tr>
 <tr><td>UK research report</td><td>Written; includes the live test</td></tr>
-<tr><td>CC Cluster and DXSpider filters</td><td class="open">Designed, not built; choosing either gives an error</td></tr>
+<tr><td>DXSpider filters</td><td class="open">Designed, not built; gives an error</td></tr>
+<tr><td>CC Cluster filters</td><td>Tested live and not possible by skimmer; recommended to drop</td></tr>
 <tr><td>Tests</td><td>58 of 58 pass (40 for the tool, 11 research, 4 QRZ skill, 3 manuals)</td></tr>
 <tr><td>Cluster manuals</td><td>In <code>manuals/</code> on this PC; Git ignores the copies and keeps the script that fetches them</td></tr>
 <tr><td>GitHub</td><td class="open">Public; old password removed from the history</td></tr>
@@ -115,8 +132,8 @@ python spot_filter.py --grid IO91wm --spotters regional | Set-Clipboard</code></
 <h3>Speed</h3>
 <p>The latest seven-day download took 10 seconds; the first took 25. Choosing skimmers from saved data takes about 0.2 seconds.</p>
 
-<h2>Three clusters, three filters</h2>
-<p><b>AR-Cluster works today. DXSpider can do nearly the same job. CC Cluster has no documented way to pass a list of skimmers.</b> The DXSpider and CC Cluster parts below are a proposal: they come from the manuals and have not been built or tried live.</p>
+<h2>Three kinds of cluster</h2>
+<p><b>AR-Cluster works today. DXSpider can do nearly the same job. CC Cluster cannot filter by skimmer.</b> The DXSpider part is a proposal from its manual, not built or tried live. The CC Cluster limit was confirmed live.</p>
 
 <h3>Why support all three</h3>
 <p>Each cluster runs one of three programs, and each program has its own filter language. A filter for one gives an error on another. Supporting all three lets an operator use whichever cluster is close, reliable or already set up in their logger, and keep a backup if the first goes down.</p>
@@ -124,8 +141,8 @@ python spot_filter.py --grid IO91wm --spotters regional | Set-Clipboard</code></
 <tr><th></th><th>AR-Cluster 6</th><th>DXSpider</th><th>CC Cluster</th></tr>
 <tr><td>Flag</td><td><code>--cluster ar6</code> (default)</td><td><code>--cluster dxspider</code></td><td><code>--cluster cc</code></td></tr>
 <tr><td>State</td><td>Works</td><td class="open">Gives an error today</td><td class="open">Gives an error today</td></tr>
-<tr><td>Example node</td><td>NC7J</td><td>W3LPL, WB3FFV</td><td>W4MYA, N2WQ</td></tr>
-<tr><td>Picks individual skimmers?</td><td>Yes, exact callsign</td><td>Yes, by start of callsign</td><td class="open">Not documented: country or state, plus blocking single calls</td></tr>
+<tr><td>Example node</td><td>NC7J, W4MYA</td><td>W3LPL, WB3FFV</td><td>N2WQ</td></tr>
+<tr><td>Picks individual skimmers?</td><td>Yes, exact callsign</td><td>Yes, by start of callsign</td><td class="open">No: country, state or comment text only</td></tr>
 <tr><td>Lines to send</td><td>1</td><td>4</td><td>5</td></tr>
 <tr><td>Skimmer spots</td><td>Part of the filter</td><td>Must be turned on</td><td>Must be turned on</td></tr>
 </table></div>
@@ -144,7 +161,7 @@ show/filter</code></pre>
 <li>It merges reports of the same station into one spot, so far fewer spots arrive than on NC7J.</li>
 <li>This affects skimmer spots only. Spots typed in by people follow a separate filter and would still appear.</li>
 </ul>
-<p><b>CC Cluster</b> (proposed)</p>
+<p><b>CC Cluster</b> (closest possible, not recommended)</p>
 <pre><code>SET/NOFILTER
 SET/FILTER DOC/PASS G,ON,PA
 SET/FILTER DXBM/PASS 40-CW,20-CW,15-CW
@@ -156,24 +173,27 @@ SH/FILTER</code></pre>
 <li><code>SET/NOFILTER</code> clears all the user's existing filters, so the tool must warn first.</li>
 </ul>
 
-<h3>Outside check: can CC Cluster filter by spotter?</h3>
-<p>Three guides beyond the main manual were read. All show passing spots by the spotter's country or state. None shows passing a list of spotter callsigns.</p>
-<ul>
-<li><b><a href="http://www.pvrc.org/wp-content/uploads/2025/03/Cluster-Filtering.pdf">Potomac Valley Radio Club, NR4O</a>, February 2025.</b> The most telling: it lists named skimmers in its AR-Cluster examples, but only countries and states in its CC Cluster ones.</li>
-<li><b><a href="https://sdxa.org/wp-content/uploads/2020/06/CC-User.pdf">SDXA guide, K7GS and N7GCO</a>.</b> Select &ldquo;by spotter's country or state&rdquo;. It mentions a keyword filter, but only for FT8, FT4 and PSK spots.</li>
-<li><b><a href="https://cluster.gautxori.com/cc_commands.html">Command list updated by EA2CW</a>, February 2025.</b> Filter values are &ldquo;Country or State&rdquo;.</li>
-</ul>
-<p><b>One exception: blocking.</b> A <a href="https://www.hosenose.com/Forum/yaf_postsm13988_Blocking-specific-callsigns-from-Spot-Log.aspx">2025 forum reply</a> gives <code>set/filter keyword/reject &lt;callsign&gt;</code> to block one callsign. Whether <code>keyword/pass</code> accepts a list of skimmers is not documented; only a live test would show it. The command lists probably share one source, VE7CC's own page, which is now offline.</p>
+<h3>Why CC Cluster cannot do it</h3>
+<p>Tested live on N2WQ, CC Cluster 3.397, 27 December, 2031&ndash;2048Z:</p>
+<div class="scroll"><table>
+<tr><th>Keyword filter</th><th>Time on</th><th class="n">Spots</th></tr>
+<tr><td>Off</td><td>About 2 minutes</td><td class="n">131</td></tr>
+<tr><td>Pass <code>N6TR,N6TV</code> (skimmers active just before)</td><td>About 10 minutes</td><td class="n">0</td></tr>
+<tr><td>Pass <code>N6TR</code></td><td>About 3 minutes</td><td class="n">0</td></tr>
+<tr><td>Pass <code>WPM</code> (a word in the comments)</td><td>Under 1 minute</td><td class="n">69</td></tr>
+<tr><td>Pass <code>WPM,CQ</code></td><td>About 1 minute</td><td class="n">43</td></tr>
+</table></div>
+<p>The filter works and accepts lists, but it matched comment text, not the skimmer's callsign. That fits three guides (<a href="http://www.pvrc.org/wp-content/uploads/2025/03/Cluster-Filtering.pdf">PVRC</a>, <a href="https://sdxa.org/wp-content/uploads/2020/06/CC-User.pdf">SDXA</a>, <a href="https://cluster.gautxori.com/cc_commands.html">EA2CW</a>), which show filtering spotters only by country or state.</p>
 
 <h3>Knowing which flag to use</h3>
-<p>The cluster says what it runs when you log in. NC7J's prompt ends in <code>arc6&gt;</code>. W3LPL's welcome text says <code>DXSpider</code>, and W4MYA's says <code>CC-Cluster</code>.</p>
+<p>The cluster says what it runs when you log in. NC7J's prompt ends in <code>arc6&gt;</code>. W3LPL's welcome text says <code>DXSpider</code>, and N2WQ's says <code>CC Cluster</code>, with a prompt ending in <code>CCC &gt;</code>. Check each time: W4MYA ran CC Cluster in August and now runs AR-Cluster 6.6.</p>
 
 <h3>Confirming the filter took effect</h3>
 <div class="scroll"><table>
 <tr><th>Cluster</th><th>Ask with</th><th>Look for</th><th>Evidence</th></tr>
 <tr><td>AR-Cluster 6</td><td><code>show/dx/options</code></td><td><code>DX filter set to:</code> right after pasting, listing all 13 skimmers</td><td>Seen on NC7J</td></tr>
 <tr><td>DXSpider</td><td><code>show/filter</code></td><td>A line starting <code>filter 1 accept</code> with the bands and all 11 callsigns</td><td>Expected from the manual's <code>filter 1 reject</code> example</td></tr>
-<tr><td>CC Cluster</td><td><code>SH/FILTER</code></td><td>The countries under DOC and the slots under DXBM</td><td>Command is in the manual; its reply is not</td></tr>
+<tr><td>CC Cluster</td><td><code>SH/FILTER</code></td><td>The countries under DOC and the slots under DXBM</td><td>Seen on N2WQ</td></tr>
 </table></div>
 <p>Then check the spots: on AR-Cluster and DXSpider, every skimmer after <code>DX de</code> should be on the list. On CC Cluster, check only that the country is right.</p>
 
@@ -183,8 +203,8 @@ SH/FILTER</code></pre>
 <li><b>List your clusters once,</b> in a small file, <code>my_clusters.csv</code>:
 <pre><code>name,type
 nc7j,ar6
-w3lpl,dxspider
-w4mya,cc</code></pre></li>
+w4mya,ar6
+w3lpl,dxspider</code></pre></li>
 <li><b>Ask for a filter by cluster name.</b> <code>--copy</code> puts only the commands on the clipboard.
 <pre><code>python spot_filter.py --grid IO91wm --spotters regional --for w3lpl --copy</code></pre></li>
 <li><b>Read the summary, then paste into that cluster.</b>
@@ -198,14 +218,13 @@ Expect: "filter 1 accept ..." listing 11 callsigns</code></pre></li>
 OK: 3 bands and 11 of 11 callsigns match</code></pre></li>
 </ol>
 <ul>
-<li><code>--for all</code> would print all three filters under clear headings, to view or save. It would not copy them, so the wrong one cannot be pasted by accident.</li>
+<li><code>--for all</code> would print the filter for every cluster in the file under clear headings, to view or save. It would not copy them, so the wrong one cannot be pasted by accident.</li>
 <li><code>--cluster</code> would still work for a cluster that is not in the file.</li>
-<li>For CC Cluster the summary would say <code>APPROXIMATE: whole countries, not the 13 skimmers</code>.</li>
 </ul>
 
 <h3>Decisions needed</h3>
 <ol>
-<li><b>Drop CC Cluster?</b> Recommended, unless a short live test shows that <code>keyword/pass</code> accepts a list of skimmers.</li>
+<li><b>Drop CC Cluster?</b> Recommended.</li>
 <li><b>Is <code>--for NAME</code> with <code>--copy</code> and <code>--check</code> the right way to use it?</b></li>
 <li><b>Which DXSpider cluster should be used for the live test?</b> W3LPL has already been shown to carry skimmer spots.</li>
 </ol>
@@ -213,7 +232,7 @@ OK: 3 bands and 11 of 11 callsigns match</code></pre></li>
 <h2>Yet to accomplish</h2>
 <ol>
 <li><b>Build DXSpider filters</b> and test them live.</li>
-<li><b>Decide on CC Cluster,</b> given that no way to pass chosen skimmers is documented.</li>
+<li><b>Test the existing filter on W4MYA,</b> as a backup for NC7J. It needs no new code.</li>
 <li><b>Build the cluster-name interface</b> (<code>--for</code>, <code>--copy</code>, <code>--check</code>) if approved.</li>
 <li><b>Test the continent filter</b> (<code>--cont AS</code>) during a real contest.</li>
 <li><b>Check the filter on <code>N6YU-8</code></b> if the logging software uses that login. From any NC7J login, <code>show dx options N6YU-8</code> should display it.</li>

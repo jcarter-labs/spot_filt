@@ -11,7 +11,7 @@ Full detail, citations, and live-test evidence in
 | 1 | NC7J | 10 | AR-Cluster V6 |
 | 2 | WA9PIE-2 | 8 | DXSpider |
 | 3 | W3LPL | 8 | DXSpider |
-| 4 | W4MYA | 6 | CC-Cluster v3.397 |
+| 4 | W4MYA | 6 | AR-Cluster 6.6.269 (seen 2026-12-27; was CC-Cluster) |
 | 5 | WB3FFV | 5 | DXSpider |
 | 6 | K1TTT | 5 | AR-Cluster V6.1.5061 |
 | 7 | N2WQ | 5 | CC-Cluster |
