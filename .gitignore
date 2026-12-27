@@ -3,3 +3,6 @@ Screenshot*.png
 data/
 __pycache__/
 .claude/settings.local.json
+
+# Third-party manuals: fetched locally, not republished
+manuals/*/
