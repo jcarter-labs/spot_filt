@@ -23,7 +23,7 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <h1>spot_filter: project status</h1>
 <p class="by">27 December 2026</p>
 <p><b>The tool works end to end on AR-Cluster V6. CC Cluster and DXSpider filters are not written yet,</b> and that is the main gap for UK users. All 55 tests pass.</p>
-<p>An old QRZ password was published in this repository. The owner changed it on 27 December; it still needs removing from the history.</p>
+<p>An old QRZ password was published in this repository. On 27 December the owner changed it and it was removed from the history.</p>
 
 <h2>Goal</h2>
 <p>Show only DX cluster spots heard by skimmers near the operator, so the spots reflect what that station might hear. The tool builds a filter command to paste into the cluster. It began with fixed lists for the western US and now covers any grid square, with UK operators as the first case.</p>
@@ -40,7 +40,7 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <tr><td>Fill from local skimmers first; within each group rank by uptime, then number of spots, then distance</td><td>Met</td></tr>
 <tr><td>Average several days, so outages and poor propagation do not distort the choice</td><td class="s">Met: 7 days</td></tr>
 <tr><td>If a skimmer lists no grid, use its operator's grid</td><td>Built (<code>--qrz-grid-lookup</code>); not yet run against QRZ</td></tr>
-<tr><td>Need no password for normal use, and never save one</td><td>Met by the tool; an old password remains in the repository history</td></tr>
+<tr><td>Need no password for normal use, and never save one</td><td>Met by the tool; an old password was removed from the repository history</td></tr>
 <tr><td>Print no filter when no skimmer is in range</td><td class="s">Met</td></tr>
 <tr><td>Go online only when asked, and lightly</td><td>Met: only <code>--update</code> and <code>--qrz-grid-lookup</code></td></tr>
 <tr><td>Support the three main cluster types</td><td class="s open">1 of 3</td></tr>
@@ -54,7 +54,7 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <tr><td>UK research report</td><td>Written; the live test result still needs adding</td></tr>
 <tr><td>CC Cluster and DXSpider filters</td><td class="open">Not started; choosing either gives an error</td></tr>
 <tr><td>Tests</td><td>55 of 55 pass (40 for the tool, 11 for the research scripts, 4 for the QRZ skill)</td></tr>
-<tr><td>GitHub</td><td class="open">Public and up to date; old password still in the history</td></tr>
+<tr><td>GitHub</td><td class="open">Public; old password removed from the history</td></tr>
 </table></div>
 
 <h2>What works</h2>
@@ -115,7 +115,7 @@ python spot_filter.py --grid IO91wm --spotters regional | Set-Clipboard</code></
 
 <h2>Yet to accomplish</h2>
 <ol>
-<li><b>Remove the old QRZ password from the repository history.</b> It has been changed, and the settings file that leaked it is no longer tracked.</li>
+<li><b>Ask GitHub Support to purge the old commits,</b> which can still be opened by ID.</li>
 <li><b>Run <code>--qrz-grid-lookup</code></b> once with the new password.</li>
 <li><b>Bring the documents up to date.</b> Record the NC7J test in the UK report (both copies), and note in the README that filters persist.</li>
 <li><b>Add DXSpider and CC Cluster filters.</b> Their commands differ from AR-Cluster's. DXSpider also drops the suffix from skimmer callsigns, so it cannot tell <code>G0TMX</code> from <code>G0TMX-1</code>. Each needs a live test.</li>
