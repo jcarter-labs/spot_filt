@@ -39,7 +39,7 @@ DX cluster filter configuration for contest band monitoring on the NC7J AR-Clust
 
 ## spot_filter.py — Filter String Generator
 
-Generates a one-line `SET DX FILTER` command string that you paste into N1MM's cluster command window (or any telnet client connected to an AR-Cluster V6 node). The script does not connect to the cluster itself — it only builds the command string. Only `--update` and `--qrz-grid-lookup` go online.
+Generates a one-line `SET DX FILTER` command string that you paste into N1MM's cluster command window (or any telnet client connected to an AR-Cluster V6 node). The script does not connect to the cluster itself — it only builds the command string. Only `--update` and `--qrz-grid-lookup` go online, plus `--grid` if you agree to update old data.
 
 CC Cluster is not supported: a live test on N2WQ (CC Cluster 3.397, 27 December 2026) found no way to filter by skimmer callsign.
 
@@ -100,7 +100,7 @@ python spot_filter.py --update
 python spot_filter.py --grid IO91wm --spotters regional
 ```
 
-- **Run `--update` first**, then about once a day. The first run fetches seven daily files (about 57 MB for 19–25 December); later runs fetch one. Raw files are deleted; small summaries stay in `data/`.
+- **Run `--update` first.** After that, `--grid` offers to update when the data is more than 5 days old. The first run fetches seven daily files (about 57 MB for 19–25 December); later runs fetch one. Raw files are deleted; small summaries stay in `data/`.
 - **Output:** the filter goes to stdout; the skimmer table and any warning go to stderr.
 - **On:** a skimmer must have spots in the newest saved day, and have used one of your `--bands` that week.
 - **Ranking:** skimmers within 100 km come first, then the rest. Within each group: uptime (to the whole percent), then spots per day, then distance. The first 13 are used.

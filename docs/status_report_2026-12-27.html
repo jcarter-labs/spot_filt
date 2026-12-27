@@ -59,7 +59,7 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <tr><td>If a skimmer lists no grid, use its operator's grid</td><td>Met: <code>--qrz-grid-lookup</code> found 25 of 26 on 27 December</td></tr>
 <tr><td>Need no password for normal use, and never save one</td><td>Met by the tool; an old password was removed from the repository history</td></tr>
 <tr><td>Print no filter when no skimmer is in range</td><td class="s">Met</td></tr>
-<tr><td>Go online only when asked, and lightly</td><td>Met: only <code>--update</code> and <code>--qrz-grid-lookup</code></td></tr>
+<tr><td>Go online only when asked, and lightly</td><td>Met: <code>--update</code>, <code>--qrz-grid-lookup</code>, and <code>--grid</code> only after you answer yes</td></tr>
 <tr><td>Support the three main cluster types</td><td class="s open">AR-Cluster works; DXSpider built, not tested live; CC Cluster dropped</td></tr>
 </table></div>
 
@@ -73,7 +73,7 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <tr><td>CC Cluster filters</td><td>Tested live and not possible by skimmer; dropped</td></tr>
 <tr><td>Tests</td><td>64 of 64 pass (46 for the tool, 11 research, 4 QRZ skill, 3 manuals)</td></tr>
 <tr><td>Cluster manuals</td><td>In <code>manuals/</code> on this PC; Git ignores the copies and keeps the script that fetches them</td></tr>
-<tr><td>GitHub</td><td class="open">Public; old password removed from the history</td></tr>
+<tr><td>GitHub</td><td class="open">Public; old password removed from the history. DXSpider, <code>--status</code> and the update prompt are not pushed yet</td></tr>
 </table></div>
 
 <h2>What works</h2>
@@ -249,13 +249,14 @@ OK: 3 bands and 11 of 11 callsigns match</code></pre></li>
 <h3>Decisions needed</h3>
 <ol>
 <li><b>Is <code>--for NAME</code> with <code>--copy</code> and <code>--check</code> the right way to use it?</b></li>
-<li><b>Which DXSpider cluster should be used for the live test?</b> W3LPL has already been shown to carry skimmer spots.</li>
+<li><b>Should <code>--country</code> be built,</b> with a <code>UK</code> shortcut? Recommended.</li>
 </ol>
 
 <h2>Yet to accomplish</h2>
 <ol>
 <li><b>Test DXSpider filters live</b> on W3LPL.</li>
 <li><b>Test the existing filter on W4MYA,</b> as a backup for NC7J. It needs no new code.</li>
+<li><b>Build <code>--country</code></b> if approved.</li>
 <li><b>Build the cluster-name interface</b> (<code>--for</code>, <code>--copy</code>, <code>--check</code>) if approved.</li>
 <li><b>Test the continent filter</b> (<code>--cont AS</code>) during a real contest.</li>
 <li><b>Check the filter on <code>N6YU-8</code></b> if the logging software uses that login. From any NC7J login, <code>show dx options N6YU-8</code> should display it.</li>
@@ -264,9 +265,9 @@ OK: 3 bands and 11 of 11 callsigns match</code></pre></li>
 <h3>Known limits</h3>
 <ul>
 <li><b>Grid squares are entered by skimmer operators.</b> Of 19 callsigns checked against QRZ, 16 matched exactly; G7NVQ differed by 58 km.</li>
-<li><b>Skimmers with no grid are skipped until <code>--qrz-grid-lookup</code> is run.</b> On 26 December the only one worldwide was JK1QLQ in Japan, so UK results are unaffected today.</li>
+<li><b>Skimmers with no grid are skipped unless <code>--qrz-grid-lookup</code> places them.</b> It was run on 27 December and placed 25 of 26. UK lists did not change, because none of the newly placed UK-area skimmers was active on 26 December.</li>
 <li><b>Regional places can go to distant skimmers.</b> Four of London's 13 are in Belgium or the Netherlands.</li>
-<li><b>The data goes stale.</b> Run <code>--update</code> about once a day; the tool warns when saved data is more than two days old.</li>
+<li><b>The data goes stale.</b> <code>--grid</code> offers to update when it is more than 5 days old. Run <code>--update</code> sooner if you want the latest skimmers.</li>
 <li><b>A quiet cluster can look like a broken filter.</b> If no listed skimmer is spotting, nothing arrives and the cluster gives no warning.</li>
 </ul>
 </main></body></html>
