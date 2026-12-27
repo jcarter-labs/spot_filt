@@ -22,7 +22,7 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 </style></head><body><main>
 <h1>spot_filter: project status</h1>
 <p class="by">27 December 2026</p>
-<p><b>The tool works end to end on AR-Cluster V6. DXSpider and CC Cluster filters are designed but not built.</b> CC Cluster can only filter by country or state, so it will never match the other two. All 58 tests pass.</p>
+<p><b>The tool works end to end on AR-Cluster V6. DXSpider and CC Cluster filters are designed but not built.</b> CC Cluster has no documented way to pass a list of chosen skimmers. All 58 tests pass.</p>
 <p>An old QRZ password was published in this repository. On 27 December the owner changed it and it was removed from the history.</p>
 
 <h2>Goal</h2>
@@ -116,7 +116,7 @@ python spot_filter.py --grid IO91wm --spotters regional | Set-Clipboard</code></
 <p>The latest seven-day download took 10 seconds; the first took 25. Choosing skimmers from saved data takes about 0.2 seconds.</p>
 
 <h2>Three clusters, three filters</h2>
-<p><b>AR-Cluster works today. DXSpider can do nearly the same job. CC Cluster can filter only by country or state, not by skimmer.</b> The DXSpider and CC Cluster parts below are a proposal: they come from the manuals and have not been built or tried live.</p>
+<p><b>AR-Cluster works today. DXSpider can do nearly the same job. CC Cluster has no documented way to pass a list of skimmers.</b> The DXSpider and CC Cluster parts below are a proposal: they come from the manuals and have not been built or tried live.</p>
 
 <h3>Why support all three</h3>
 <p>Each cluster runs one of three programs, and each program has its own filter language. A filter for one gives an error on another. Supporting all three lets an operator use whichever cluster is close, reliable or already set up in their logger, and keep a backup if the first goes down.</p>
@@ -125,7 +125,7 @@ python spot_filter.py --grid IO91wm --spotters regional | Set-Clipboard</code></
 <tr><td>Flag</td><td><code>--cluster ar6</code> (default)</td><td><code>--cluster dxspider</code></td><td><code>--cluster cc</code></td></tr>
 <tr><td>State</td><td>Works</td><td class="open">Gives an error today</td><td class="open">Gives an error today</td></tr>
 <tr><td>Example node</td><td>NC7J</td><td>W3LPL, WB3FFV</td><td>W4MYA, N2WQ</td></tr>
-<tr><td>Picks individual skimmers?</td><td>Yes, exact callsign</td><td>Yes, by start of callsign</td><td class="open">No: country or state only</td></tr>
+<tr><td>Picks individual skimmers?</td><td>Yes, exact callsign</td><td>Yes, by start of callsign</td><td class="open">Not documented: country or state, plus blocking single calls</td></tr>
 <tr><td>Lines to send</td><td>1</td><td>4</td><td>5</td></tr>
 <tr><td>Skimmer spots</td><td>Part of the filter</td><td>Must be turned on</td><td>Must be turned on</td></tr>
 </table></div>
@@ -155,6 +155,15 @@ SH/FILTER</code></pre>
 <li><code>40-CW</code> means the CW part of the band. Any mode heard there gets through.</li>
 <li><code>SET/NOFILTER</code> clears all the user's existing filters, so the tool must warn first.</li>
 </ul>
+
+<h3>Outside check: can CC Cluster filter by spotter?</h3>
+<p>Three guides beyond the main manual were read. All show passing spots by the spotter's country or state. None shows passing a list of spotter callsigns.</p>
+<ul>
+<li><b><a href="http://www.pvrc.org/wp-content/uploads/2025/03/Cluster-Filtering.pdf">Potomac Valley Radio Club, NR4O</a>, February 2025.</b> The most telling: it lists named skimmers in its AR-Cluster examples, but only countries and states in its CC Cluster ones.</li>
+<li><b><a href="https://sdxa.org/wp-content/uploads/2020/06/CC-User.pdf">SDXA guide, K7GS and N7GCO</a>.</b> Select &ldquo;by spotter's country or state&rdquo;. It mentions a keyword filter, but only for FT8, FT4 and PSK spots.</li>
+<li><b><a href="https://cluster.gautxori.com/cc_commands.html">Command list updated by EA2CW</a>, February 2025.</b> Filter values are &ldquo;Country or State&rdquo;.</li>
+</ul>
+<p><b>One exception: blocking.</b> A <a href="https://www.hosenose.com/Forum/yaf_postsm13988_Blocking-specific-callsigns-from-Spot-Log.aspx">2025 forum reply</a> gives <code>set/filter keyword/reject &lt;callsign&gt;</code> to block one callsign. Whether <code>keyword/pass</code> accepts a list of skimmers is not documented; only a live test would show it. The command lists probably share one source, VE7CC's own page, which is now offline.</p>
 
 <h3>Knowing which flag to use</h3>
 <p>The cluster says what it runs when you log in. NC7J's prompt ends in <code>arc6&gt;</code>. W3LPL's welcome text says <code>DXSpider</code>, and W4MYA's says <code>CC-Cluster</code>.</p>
@@ -196,7 +205,7 @@ OK: 3 bands and 11 of 11 callsigns match</code></pre></li>
 
 <h3>Decisions needed</h3>
 <ol>
-<li><b>Is the country-level CC Cluster filter worth having?</b> Recommended: build DXSpider first, and add CC Cluster later, marked approximate.</li>
+<li><b>Drop CC Cluster?</b> Recommended, unless a short live test shows that <code>keyword/pass</code> accepts a list of skimmers.</li>
 <li><b>Is <code>--for NAME</code> with <code>--copy</code> and <code>--check</code> the right way to use it?</b></li>
 <li><b>Which DXSpider cluster should be used for the live test?</b> W3LPL has already been shown to carry skimmer spots.</li>
 </ol>
@@ -204,7 +213,7 @@ OK: 3 bands and 11 of 11 callsigns match</code></pre></li>
 <h2>Yet to accomplish</h2>
 <ol>
 <li><b>Build DXSpider filters</b> and test them live.</li>
-<li><b>Decide on CC Cluster,</b> given that it cannot pick individual skimmers.</li>
+<li><b>Decide on CC Cluster,</b> given that no way to pass chosen skimmers is documented.</li>
 <li><b>Build the cluster-name interface</b> (<code>--for</code>, <code>--copy</code>, <code>--check</code>) if approved.</li>
 <li><b>Test the continent filter</b> (<code>--cont AS</code>) during a real contest.</li>
 <li><b>Check the filter on <code>N6YU-8</code></b> if the logging software uses that login. From any NC7J login, <code>show dx options N6YU-8</code> should display it.</li>
