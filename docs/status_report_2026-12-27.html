@@ -32,13 +32,12 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 </ul>
 <p>To use it, run these in order:</p>
 <ol>
-<li><b>Get skimmer data</b> the first time. After that, step 3 offers to update when the data is more than 5 days old:
-<pre><code>python spot_filter.py --update</code></pre></li>
-<li><b>Optional:</b> place skimmers that list no grid square, using your own QRZ login. Most users can skip this.
-<pre><code>python spot_filter.py --qrz-grid-lookup</code></pre></li>
-<li><b>Make the filter</b> for your grid square and copy it:
-<pre><code>python spot_filter.py --grid IO91wm --spotters regional --bands 40,20,15 | Set-Clipboard</code></pre></li>
-<li><b>Paste it into the cluster window,</b> press Enter, and look for <code>DX filter set to:</code>.</li>
+<li><b>Set your operating grid square,</b> 6 characters in the form <code>AA00bb</code>. Central London is <code>IO91wm</code>. The tool does not save it, so use it in each command.</li>
+<li><b>Update the skimmer lists.</b> Do this first, to refresh the local and regional lists:
+<pre><code>python spot_filter.py --grid IO91wm --update</code></pre></li>
+<li><b>Make your filter</b> and copy it. For DXSpider, add <code>--cluster dxspider</code>:
+<pre><code>python spot_filter.py --grid IO91wm --spotters regional --bands 40,20,15,10 | Set-Clipboard</code></pre></li>
+<li><b>Paste it into the cluster window</b> and press Enter. Look for <code>DX filter set to:</code>, or <code>filter1 accept</code> on DXSpider.</li>
 </ol>
 <p><b>The tool works end to end on AR-Cluster 6 and DXSpider.</b> The new <code>--country</code> option needs a live test. All 66 tests pass.</p>
 <p>An old QRZ password was published in this repository. On 27 December the owner changed it and it was removed from the history.</p>
@@ -171,9 +170,17 @@ show/filter</code></pre>
 <div class="scroll"><table>
 <tr><th>Filter</th><th>Time (Z)</th><th class="n">Skimmer spots</th><th class="n">Not on the list or bands</th></tr>
 <tr><td>Off</td><td>2239&ndash;2242</td><td class="n">82</td><td class="n">76</td></tr>
-<tr><td>On</td><td>2242&ndash;2253</td><td class="n">47</td><td class="n">0</td></tr>
+<tr><td>On</td><td>2242&ndash;2302</td><td class="n">109</td><td class="n">0</td></tr>
 </table></div>
-<p>Nine of the 12 callsigns sent spots; KW7MM, N7VVX and ND7K sent none. Another 70 spots came from people. Whether W3LPL keeps the filter after logout is not known.</p>
+<p>Nine of the 12 callsigns sent spots; KW7MM, N7VVX and ND7K sent none. Another 152 spots came from people. Whether W3LPL keeps the filter after logout is not known.</p>
+<p><b>AR-Cluster showed twice as many stations.</b> NC7J ran the same skimmers and bands at the same time, 2243&ndash;2301Z:</p>
+<div class="scroll"><table>
+<tr><th></th><th class="n">NC7J (AR-Cluster)</th><th class="n">W3LPL (DXSpider)</th></tr>
+<tr><td>Skimmer spots</td><td class="n">535</td><td class="n">91</td></tr>
+<tr><td>Different stations, counted once per band</td><td class="n">136</td><td class="n">68</td></tr>
+<tr><td>Of the 29 that five or more of the skimmers heard</td><td class="n">29</td><td class="n">22</td></tr>
+</table></div>
+<p>DXSpider merges reports of a station and keeps at most nine, so reports from the chosen skimmers can be left out. That is the likely cause, not a confirmed one. This is one 19-minute comparison.</p>
 <p><b>CC Cluster</b> (closest possible, not recommended)</p>
 <pre><code>SET/NOFILTER
 SET/FILTER DOC/PASS G,ON,PA

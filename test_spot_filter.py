@@ -316,7 +316,7 @@ class CommandLine(Tmp):
     def test_readme_lists_every_option(self):
         flags = set(re.findall(r"--[a-z][a-z-]+", self.run_cli("--help")[1]))
         readme = (Path(__file__).parent / "README.md").read_text(encoding="utf-8")
-        table = set(re.findall(r"--[a-z][a-z-]+", readme[readme.index("### Options"):readme.index("### Examples")]))
+        table = set(re.findall(r"--[a-z][a-z-]+", readme[readme.index("### Options"):readme.index("## How skimmers are chosen")]))
         self.assertEqual(flags, table)
 
     def test_dxspider(self):

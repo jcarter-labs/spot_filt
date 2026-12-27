@@ -4,42 +4,85 @@
 
 Makes a filter so your DX cluster shows only spots from skimmers near you. Works on AR-Cluster 6 nodes such as NC7J and DXSpider nodes such as W3LPL.
 
-1. **Get skimmer data.** Do this first. After that, `--grid` offers to update when the data is more than 5 days old:
+1. **Set your operating grid square.** Use 6 characters in the form `AA00bb`. The commands below use central London, `IO91wm`; put your own in its place each time, because the tool does not save it.
    ```
-   python spot_filter.py --update
+   --grid IO91wm
    ```
-2. **Make your filter.** Use your own grid square and bands. This copies it to the clipboard:
+2. **Update the skimmer lists** for the local and regional filters. Do this first, to refresh the lists:
    ```
-   python spot_filter.py --grid IO91wm --spotters regional --bands 40,20,15 | Set-Clipboard
+   python spot_filter.py --grid IO91wm --update
    ```
-3. **Paste it into your cluster window** and press Enter. Look for `DX filter set to:`.
+3. **Make your filter.** This copies it to the clipboard:
+   ```
+   python spot_filter.py --grid IO91wm --spotters regional --bands 40,20,15,10 | Set-Clipboard
+   ```
+   On a DXSpider cluster, add `--cluster dxspider`:
+   ```
+   python spot_filter.py --grid IO91wm --spotters regional --bands 40,20,15,10 --cluster dxspider | Set-Clipboard
+   ```
+4. **Paste it into your cluster window** and press Enter. Look for `DX filter set to:` on AR-Cluster, or `filter1 accept` on DXSpider.
 
-- **`--qrz-grid-lookup` is optional.** Run it between steps 1 and 2 only if you want skimmers that list no grid square to be considered. It needs your own QRZ login.
-- **In the western US?** Leave out `--grid` to use the built-in list, and skip step 1.
-- **On a DXSpider cluster?** Add `--cluster dxspider`. It gives four lines to paste; the reply to `show/filter` should list your skimmers.
-- **Not sure what you can set?** Run `python spot_filter.py --status`.
 - **No filter printed?** No skimmer is close enough. Use `--spotters regional` instead of `local`.
+- **Data getting old?** `--grid` offers to update when the data is more than 5 days old.
+- **In the western US?** Leave out `--grid` to use the built-in list, and skip steps 1 and 2.
+- **Not sure what you can set?** Run `python spot_filter.py --status`.
+- **`--qrz-grid-lookup` is optional.** Run it after step 2 only if you want skimmers that list no grid square to be considered. It needs your own QRZ login.
 
-## Overview
+## Examples
 
-DX cluster filter configuration for contest band monitoring on the NC7J AR-Cluster node (`dxc.nc7j.com:7373`).
+All of these use central London, `IO91wm`. Add `| Set-Clipboard` to copy the filter instead of showing it.
+
+**Update the skimmer lists**
+
+```
+python spot_filter.py --grid IO91wm --update
+```
+
+**Choose bands**
+
+```
+python spot_filter.py --grid IO91wm --bands 40,20,15,10
+```
+
+**Choose how far away the skimmers can be:** regional is within 400 km, local is within 100 km.
+
+```
+python spot_filter.py --grid IO91wm --bands 40,20,15,10 --spotters regional
+python spot_filter.py --grid IO91wm --bands 40,20,15,10 --spotters local
+```
+
+**Set the cluster type:** use `ar6` for AR-Cluster 6 (the default) or `dxspider` for DXSpider. The cluster's welcome text says which it runs.
+
+```
+python spot_filter.py --grid IO91wm --bands 40,20,15,10 --spotters regional --cluster ar6
+python spot_filter.py --grid IO91wm --bands 40,20,15,10 --spotters regional --cluster dxspider
+```
+
+**Show only some stations:** by country, continent, callsign prefix, or US state and Canadian province.
+
+```
+python spot_filter.py --grid IO91wm --spotters regional --country UK
+python spot_filter.py --grid IO91wm --spotters regional --country DL,F
+python spot_filter.py --grid IO91wm --spotters regional --cont AS
+python spot_filter.py --grid IO91wm --spotters regional --call-prefix JA
+python spot_filter.py --grid IO91wm --spotters regional --state WV
+```
+
+**Use the built-in western US list,** with no grid square:
+
+```
+python spot_filter.py --bands 40,20,15,10 --spotters regional
+```
 
 ## Program Flow
 
-![DX filter command pipeline](docs/dx-filter-pipeline.svg)
+![How spot_filter.py builds a filter](docs/dx-filter-pipeline.svg)
 
-## Environment
+## How it works
 
-| | |
-|---|---|
-| **Machine** | Lenovo ThinkCentre M70s |
-| **OS** | Windows 11 Pro |
-| **Python** | 3.14.2 |
-| **Project path** | `C:\Users\johnn\Projects\spot_filt\` |
+Builds a filter that you paste into N1MM's cluster window, or any telnet window connected to the cluster. AR-Cluster 6 takes one `SET DX FILTER` line; DXSpider takes four lines. The script never connects to the cluster itself. Only `--update` and `--qrz-grid-lookup` go online, plus `--grid` if you agree to update old data.
 
-## spot_filter.py — Filter String Generator
-
-Generates a one-line `SET DX FILTER` command string that you paste into N1MM's cluster command window (or any telnet client connected to an AR-Cluster V6 node). The script does not connect to the cluster itself — it only builds the command string. Only `--update` and `--qrz-grid-lookup` go online, plus `--grid` if you agree to update old data.
+**AR-Cluster 6 shows more stations.** NC7J and W3LPL ran the same filter side by side for 19 minutes on 27 December 2026. NC7J showed 136 stations (counted once per band) and W3LPL showed 68. DXSpider merges reports of a station and keeps at most nine, which probably explains the gap.
 
 CC Cluster is not supported: a live test on N2WQ (CC Cluster 3.397, 27 December 2026) found no way to filter by skimmer callsign.
 
@@ -78,30 +121,13 @@ python spot_filter.py --help
 - Use only one of `--state`, `--cont`, `--call-prefix` and `--country`.
 - `--country` uses callsign country prefixes, not internet codes: Germany is `DL`, Spain is `EA`, England is `G`. A wrong prefix is not detected; you would just see no spots or the wrong country.
 - Write lists with commas and no spaces.
-- `--update` and `--qrz-grid-lookup` print no filter. Use both together to run the update first; filter options are ignored.
+- `--update` and `--qrz-grid-lookup` print no filter. Use both together to run the update first. Other options, including `--grid`, are ignored: the update covers skimmers worldwide.
 - With `--grid`, if the saved data is missing or more than 5 days old, you are asked whether to download it first.
 - DXSpider: skimmer suffixes such as `-1` are ignored, `--cont` is not available, and existing RBN filters are cleared first. It filters skimmer spots only; spots typed in by people still appear.
 - In PowerShell, add `| Set-Clipboard` to copy the filter.
 - NC7J keeps your filter after you log out. A new filter replaces the old one completely.
 
-### Examples
-
-```
-python spot_filter.py
-python spot_filter.py --bands 40,20,15,10
-python spot_filter.py --bands 40,20,15,10 --spotters regional --cont AS
-python spot_filter.py --state WV
-python spot_filter.py --bands 40,20,17,15,12,10 --spotters regional --call-prefix JA
-python spot_filter.py --spotters regional --country UK
-python spot_filter.py --grid IO91wm --spotters regional | Set-Clipboard
-```
-
-## Skimmers near you
-
-```
-python spot_filter.py --update
-python spot_filter.py --grid IO91wm --spotters regional
-```
+## How skimmers are chosen
 
 - **Run `--update` first.** After that, `--grid` offers to update when the data is more than 5 days old. The first run fetches seven daily files (about 57 MB for 19–25 December); later runs fetch one. Raw files are deleted; small summaries stay in `data/`.
 - **Output:** the filter goes to stdout; the skimmer table and any warning go to stderr.
