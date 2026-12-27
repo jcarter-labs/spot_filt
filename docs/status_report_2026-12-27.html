@@ -25,7 +25,8 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <h2>TL;DR</h2>
 <ul>
 <li><b>Works now:</b> filters for AR-Cluster 6, tested live on NC7J.</li>
-<li><b>Built, not yet tested live:</b> DXSpider filters (<code>--cluster dxspider</code>).</li>
+<li><b>Also works:</b> filters for DXSpider (<code>--cluster dxspider</code>), tested live on W3LPL.</li>
+<li><b>New, not yet tested live:</b> country filter (<code>--country DL,F</code> or <code>--country UK</code>).</li>
 <li><b>Dropped:</b> CC Cluster. A live test showed it cannot filter by skimmer callsign.</li>
 <li><b>See every option and its value:</b> <code>python spot_filter.py --status</code></li>
 </ul>
@@ -39,7 +40,7 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <pre><code>python spot_filter.py --grid IO91wm --spotters regional --bands 40,20,15 | Set-Clipboard</code></pre></li>
 <li><b>Paste it into the cluster window,</b> press Enter, and look for <code>DX filter set to:</code>.</li>
 </ol>
-<p><b>The tool works end to end on AR-Cluster V6. DXSpider filters are built and need a live test.</b> All 64 tests pass.</p>
+<p><b>The tool works end to end on AR-Cluster 6 and DXSpider.</b> The new <code>--country</code> option needs a live test. All 66 tests pass.</p>
 <p>An old QRZ password was published in this repository. On 27 December the owner changed it and it was removed from the history.</p>
 
 <h2>Goal</h2>
@@ -60,7 +61,7 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <tr><td>Need no password for normal use, and never save one</td><td>Met by the tool; an old password was removed from the repository history</td></tr>
 <tr><td>Print no filter when no skimmer is in range</td><td class="s">Met</td></tr>
 <tr><td>Go online only when asked, and lightly</td><td>Met: <code>--update</code>, <code>--qrz-grid-lookup</code>, and <code>--grid</code> only after you answer yes</td></tr>
-<tr><td>Support the three main cluster types</td><td class="s open">AR-Cluster works; DXSpider built, not tested live; CC Cluster dropped</td></tr>
+<tr><td>Support the three main cluster types</td><td class="s">AR-Cluster and DXSpider work; CC Cluster dropped, as it cannot do this</td></tr>
 </table></div>
 
 <h2>Status</h2>
@@ -69,17 +70,18 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <tr><td>AR-Cluster V6 filters</td><td>Working; used live on NC7J</td></tr>
 <tr><td>Skimmer finder (<code>--grid</code>, <code>--update</code>)</td><td>Working; saved data covers 20&ndash;26 December</td></tr>
 <tr><td>UK research report</td><td>Written; includes the live test</td></tr>
-<tr><td>DXSpider filters</td><td class="open">Built; needs a live test</td></tr>
+<tr><td>DXSpider filters</td><td>Working; tested live on W3LPL</td></tr>
+<tr><td>Country filter (<code>--country</code>)</td><td class="open">Built; needs a live test</td></tr>
 <tr><td>CC Cluster filters</td><td>Tested live and not possible by skimmer; dropped</td></tr>
-<tr><td>Tests</td><td>64 of 64 pass (46 for the tool, 11 research, 4 QRZ skill, 3 manuals)</td></tr>
+<tr><td>Tests</td><td>66 of 66 pass (48 for the tool, 11 research, 4 QRZ skill, 3 manuals)</td></tr>
 <tr><td>Cluster manuals</td><td>In <code>manuals/</code> on this PC; Git ignores the copies and keeps the script that fetches them</td></tr>
-<tr><td>GitHub</td><td class="open">Public; old password removed from the history. DXSpider, <code>--status</code> and the update prompt are not pushed yet</td></tr>
+<tr><td>GitHub</td><td>Public; old password removed from the history</td></tr>
 </table></div>
 
 <h2>What works</h2>
 <h3>Command syntax</h3>
 <pre><code>python spot_filter.py [--bands LIST] [--spotters {local,regional}] [--grid GRID]
-                      [--state LIST | --cont CODE | --call-prefix LIST]
+                      [--state LIST | --cont CODE | --call-prefix LIST | --country LIST]
                       [--cluster {ar6,dxspider}]
 python spot_filter.py --update
 python spot_filter.py --qrz-grid-lookup
@@ -94,14 +96,15 @@ python spot_filter.py --help</code></pre>
 <tr><td class="s"><code>--state</code></td><td>LIST</td><td></td><td>Only spots of stations in these US states or Canadian provinces, such as <code>WV</code> or <code>BC,AB,ON</code>.</td></tr>
 <tr><td class="s"><code>--cont</code></td><td>CODE</td><td></td><td>Only spots of stations on one continent: AF, AN, AS, EU, NA, OC or SA.</td></tr>
 <tr><td class="s"><code>--call-prefix</code></td><td>LIST</td><td></td><td>Only spots of callsigns starting with these prefixes, such as <code>JA</code> or <code>G,M,F</code>.</td></tr>
-<tr><td class="s"><code>--cluster</code></td><td>ar6 or dxspider</td><td><code>ar6</code></td><td>Cluster software: AR-Cluster 6, or DXSpider (not yet tested live).</td></tr>
+<tr><td class="s"><code>--country</code></td><td>LIST</td><td></td><td>Only spots of stations in these countries, by country prefix, such as <code>DL</code> or <code>GM,F</code>. <code>UK</code> means all UK nations, Isle of Man, Jersey and Guernsey. New; not yet tested live.</td></tr>
+<tr><td class="s"><code>--cluster</code></td><td>ar6 or dxspider</td><td><code>ar6</code></td><td>Cluster software: AR-Cluster 6, or DXSpider.</td></tr>
 <tr><td class="s"><code>--update</code></td><td></td><td></td><td>Go online: download the RBN node list and any missing daily files from the last 7 days, then exit.</td></tr>
 <tr><td class="s"><code>--status</code></td><td></td><td></td><td>List every option with its current and allowed values, and the age of the saved data, then exit.</td></tr>
 <tr><td class="s"><code>--qrz-grid-lookup</code></td><td></td><td></td><td>Go online: look up the operator's QRZ grid for skimmers that list none, then exit. Asks for your own QRZ login and never saves it.</td></tr>
 </table></div>
 <ul>
 <li>Every option is optional. With none, you get the <code>local</code> list on 40, 20 and 15 m.</li>
-<li>Use only one of <code>--state</code>, <code>--cont</code> and <code>--call-prefix</code>.</li>
+<li>Use only one of <code>--state</code>, <code>--cont</code>, <code>--call-prefix</code> and <code>--country</code>.</li>
 <li>Write lists with commas and no spaces.</li>
 <li><code>--update</code> and <code>--qrz-grid-lookup</code> print no filter. Use both together to run the update first; filter options are ignored.</li>
 <li>In PowerShell, add <code>| Set-Clipboard</code> to copy the filter.</li>
@@ -136,14 +139,14 @@ python spot_filter.py --grid IO91wm --spotters regional | Set-Clipboard</code></
 <p>The latest seven-day download took 10 seconds; the first took 25. Choosing skimmers from saved data takes about 0.2 seconds.</p>
 
 <h2>Three kinds of cluster</h2>
-<p><b>AR-Cluster works today. DXSpider can do nearly the same job. CC Cluster cannot filter by skimmer.</b> DXSpider output is built from its manual but not tried live. The CC Cluster limit was confirmed live.</p>
+<p><b>AR-Cluster works today. DXSpider can do nearly the same job. CC Cluster cannot filter by skimmer.</b> DXSpider was tested live on W3LPL. The CC Cluster limit was confirmed live.</p>
 
 <h3>Why support all three</h3>
 <p>Each cluster runs one of three programs, and each program has its own filter language. A filter for one gives an error on another. Supporting all three lets an operator use whichever cluster is close, reliable or already set up in their logger, and keep a backup if the first goes down.</p>
 <div class="scroll"><table>
 <tr><th></th><th>AR-Cluster 6</th><th>DXSpider</th><th>CC Cluster</th></tr>
 <tr><td>Flag</td><td><code>--cluster ar6</code> (default)</td><td><code>--cluster dxspider</code></td><td>None</td></tr>
-<tr><td>State</td><td>Works</td><td class="open">Built, not tested live</td><td>Dropped</td></tr>
+<tr><td>State</td><td>Works</td><td>Works</td><td>Dropped</td></tr>
 <tr><td>Example node</td><td>NC7J, W4MYA</td><td>W3LPL, WB3FFV</td><td>N2WQ</td></tr>
 <tr><td>Picks individual skimmers?</td><td>Yes, exact callsign</td><td>Yes, by start of callsign</td><td class="open">No: country, state or comment text only</td></tr>
 <tr><td>Lines to send</td><td>1</td><td>4</td><td>5</td></tr>
@@ -154,7 +157,7 @@ python spot_filter.py --grid IO91wm --spotters regional | Set-Clipboard</code></
 <p>London, regional, 40, 20 and 15 m, using the current 13 skimmers.</p>
 <p><b>AR-Cluster 6</b> (built, tested on NC7J)</p>
 <pre><code>SET DX FILTER Skimmer AND NOT SkimBusted AND Mode=CW AND (Band=40 OR Band=20 OR Band=15) AND (Spotter=[G4ZFE-#,M0NOJ-#,G7SOZ-#,G0TMX-#,G7NVQ-#,G3AKX-#,M0LTE-#,G0TMX-1-#,ON6URE-1-#,PA5KT-4-#,G0KTN-#,ON6URE-2-#,PE5TT-#])</code></pre>
-<p><b>DXSpider</b> (built, not tested live)</p>
+<p><b>DXSpider</b> (built, tested on W3LPL)</p>
 <pre><code>clear/rbn all
 accept/rbn 1 on 40m,20m,15m and by G4ZFE,M0NOJ,G7SOZ,G0TMX,G7NVQ,G3AKX,M0LTE,ON6URE,PA5KT,G0KTN,PE5TT
 set/skimmer cw
@@ -164,6 +167,13 @@ show/filter</code></pre>
 <li>It merges reports of the same station into one spot, so far fewer spots arrive than on NC7J.</li>
 <li>This affects skimmer spots only. Spots typed in by people follow a separate filter and would still appear.</li>
 </ul>
+<p>Tested live on W3LPL, 27 December, with the western US regional list on 40, 20, 15 and 10 m:</p>
+<div class="scroll"><table>
+<tr><th>Filter</th><th>Time (Z)</th><th class="n">Skimmer spots</th><th class="n">Not on the list or bands</th></tr>
+<tr><td>Off</td><td>2239&ndash;2242</td><td class="n">82</td><td class="n">76</td></tr>
+<tr><td>On</td><td>2242&ndash;2253</td><td class="n">47</td><td class="n">0</td></tr>
+</table></div>
+<p>Nine of the 12 callsigns sent spots; KW7MM, N7VVX and ND7K sent none. Another 70 spots came from people. Whether W3LPL keeps the filter after logout is not known.</p>
 <p><b>CC Cluster</b> (closest possible, not recommended)</p>
 <pre><code>SET/NOFILTER
 SET/FILTER DOC/PASS G,ON,PA
@@ -195,7 +205,7 @@ SH/FILTER</code></pre>
 <div class="scroll"><table>
 <tr><th>Cluster</th><th>Ask with</th><th>Look for</th><th>Evidence</th></tr>
 <tr><td>AR-Cluster 6</td><td><code>show/dx/options</code></td><td><code>DX filter set to:</code> right after pasting, listing all 13 skimmers</td><td>Seen on NC7J</td></tr>
-<tr><td>DXSpider</td><td><code>show/filter</code></td><td>A line starting <code>filter 1 accept</code> with the bands and all 11 callsigns</td><td>Expected from the manual's <code>filter 1 reject</code> example</td></tr>
+<tr><td>DXSpider</td><td><code>show/filter</code></td><td>A line starting <code>filter1 accept</code> with your bands and all the callsigns</td><td>Seen on W3LPL</td></tr>
 <tr><td>CC Cluster</td><td><code>SH/FILTER</code></td><td>The countries under DOC and the slots under DXBM</td><td>Seen on N2WQ</td></tr>
 </table></div>
 <p>Then check the spots: on AR-Cluster and DXSpider, every skimmer after <code>DX de</code> should be on the list. On CC Cluster, check only that the country is right.</p>
@@ -214,7 +224,7 @@ w3lpl,dxspider</code></pre></li>
 <pre><code>W3LPL: DXSpider, 4 lines copied
 Matches: 11 callsigns covering 13 skimmers, on 40, 20, 15 m
 Paste into the W3LPL window, then press Enter.
-Expect: "filter 1 accept ..." listing 11 callsigns</code></pre></li>
+Expect: "filter1 accept ..." listing 11 callsigns</code></pre></li>
 <li><b>Check the reply.</b> Copy what the cluster answered and run:
 <pre><code>python spot_filter.py --check --for w3lpl
 
@@ -226,7 +236,7 @@ OK: 3 bands and 11 of 11 callsigns match</code></pre></li>
 </ul>
 
 <h3>Filtering by country or UK region</h3>
-<p>The tool's <code>--state</code> covers only the US and Canada. These are options for Europe, not built yet. Counts are different CW stations spotted on Tuesday 22 December, an ordinary day.</p>
+<p>The tool's <code>--state</code> covers only the US and Canada. These are the options for Europe. <code>--country</code> is built, including <code>UK</code>; <code>--zone</code> is not. Counts are different CW stations spotted on Tuesday 22 December, an ordinary day.</p>
 <div class="scroll"><table>
 <tr><th>Option</th><th>Example</th><th>AR-Cluster</th><th>DXSpider</th><th>Worth it?</th></tr>
 <tr><td>Country</td><td><code>--country DL,F,I</code></td><td><code>Cty=[DL,F,I]</code></td><td><code>call_dxcc DL,F,I</code></td><td><b>Yes.</b> London's 13 skimmers heard 219 German, 149 Italian and 95 French stations.</td></tr>
@@ -249,14 +259,12 @@ OK: 3 bands and 11 of 11 callsigns match</code></pre></li>
 <h3>Decisions needed</h3>
 <ol>
 <li><b>Is <code>--for NAME</code> with <code>--copy</code> and <code>--check</code> the right way to use it?</b></li>
-<li><b>Should <code>--country</code> be built,</b> with a <code>UK</code> shortcut? Recommended.</li>
 </ol>
 
 <h2>Yet to accomplish</h2>
 <ol>
-<li><b>Test DXSpider filters live</b> on W3LPL.</li>
+<li><b>Test <code>--country</code> live</b> on NC7J and W3LPL.</li>
 <li><b>Test the existing filter on W4MYA,</b> as a backup for NC7J. It needs no new code.</li>
-<li><b>Build <code>--country</code></b> if approved.</li>
 <li><b>Build the cluster-name interface</b> (<code>--for</code>, <code>--copy</code>, <code>--check</code>) if approved.</li>
 <li><b>Test the continent filter</b> (<code>--cont AS</code>) during a real contest.</li>
 <li><b>Check the filter on <code>N6YU-8</code></b> if the logging software uses that login. From any NC7J login, <code>show dx options N6YU-8</code> should display it.</li>

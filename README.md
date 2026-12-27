@@ -2,7 +2,7 @@
 
 ## TL;DR
 
-Makes a filter so your DX cluster shows only spots from skimmers near you. Works on AR-Cluster 6 nodes such as NC7J. DXSpider support is new and not yet tested live.
+Makes a filter so your DX cluster shows only spots from skimmers near you. Works on AR-Cluster 6 nodes such as NC7J and DXSpider nodes such as W3LPL.
 
 1. **Get skimmer data.** Do this first. After that, `--grid` offers to update when the data is more than 5 days old:
    ```
@@ -49,7 +49,7 @@ From anywhere (if installed to PATH) or from the `spot_filt` directory:
 
 ```
 python spot_filter.py [--bands LIST] [--spotters {local,regional}] [--grid GRID]
-                      [--state LIST | --cont CODE | --call-prefix LIST]
+                      [--state LIST | --cont CODE | --call-prefix LIST | --country LIST]
                       [--cluster {ar6,dxspider}]
 python spot_filter.py --update
 python spot_filter.py --qrz-grid-lookup
@@ -68,17 +68,19 @@ python spot_filter.py --help
 | `--state` | LIST | — | Only spots of stations in these US states or Canadian provinces, such as `WV` or `BC,AB,ON`. |
 | `--cont` | CODE | — | Only spots of stations on one continent: AF, AN, AS, EU, NA, OC or SA. |
 | `--call-prefix` | LIST | — | Only spots of callsigns starting with these prefixes, such as `JA` or `G,M,F`. |
-| `--cluster` | ar6 or dxspider | `ar6` | Cluster software: AR-Cluster 6, or DXSpider (not yet tested live). |
+| `--country` | LIST | — | Only spots of stations in these countries, by country prefix, such as `DL` or `GM,F`. `UK` means England, Scotland, Wales, Northern Ireland, Isle of Man, Jersey and Guernsey. New; not yet tested live. |
+| `--cluster` | ar6 or dxspider | `ar6` | Cluster software: AR-Cluster 6, or DXSpider. |
 | `--update` | — | — | Go online: download the RBN node list and any missing daily files from the last 7 days, then exit. |
 | `--status` | — | — | List every option with its current and allowed values, and the age of the saved data, then exit. |
 | `--qrz-grid-lookup` | — | — | Go online: look up the operator's QRZ grid for skimmers that list none, then exit. Asks for your own QRZ login and never saves it. |
 
 - Every option is optional. With none, you get the `local` list on 40, 20 and 15 m.
-- Use only one of `--state`, `--cont` and `--call-prefix`.
+- Use only one of `--state`, `--cont`, `--call-prefix` and `--country`.
+- `--country` uses callsign country prefixes, not internet codes: Germany is `DL`, Spain is `EA`, England is `G`. A wrong prefix is not detected; you would just see no spots or the wrong country.
 - Write lists with commas and no spaces.
 - `--update` and `--qrz-grid-lookup` print no filter. Use both together to run the update first; filter options are ignored.
 - With `--grid`, if the saved data is missing or more than 5 days old, you are asked whether to download it first.
-- DXSpider: skimmer suffixes such as `-1` are ignored, `--cont` is not available, and existing RBN filters are cleared first.
+- DXSpider: skimmer suffixes such as `-1` are ignored, `--cont` is not available, and existing RBN filters are cleared first. It filters skimmer spots only; spots typed in by people still appear.
 - In PowerShell, add `| Set-Clipboard` to copy the filter.
 - NC7J keeps your filter after you log out. A new filter replaces the old one completely.
 
@@ -90,6 +92,7 @@ python spot_filter.py --bands 40,20,15,10
 python spot_filter.py --bands 40,20,15,10 --spotters regional --cont AS
 python spot_filter.py --state WV
 python spot_filter.py --bands 40,20,17,15,12,10 --spotters regional --call-prefix JA
+python spot_filter.py --spotters regional --country UK
 python spot_filter.py --grid IO91wm --spotters regional | Set-Clipboard
 ```
 

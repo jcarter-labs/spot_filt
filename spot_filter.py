@@ -1,5 +1,6 @@
 import argparse
 import getpass
+import re
 import sys
 from dataclasses import dataclass
 
@@ -20,6 +21,9 @@ VALID_BANDS = {160, 80, 60, 40, 30, 20, 17, 15, 12, 10, 6}
 
 VALID_CONTINENTS = {"AF", "AN", "AS", "EU", "NA", "OC", "SA"}
 
+# Clusters treat each UK nation and island as its own country.
+UK = ["G", "GM", "GW", "GI", "GD", "GJ", "GU"]
+
 
 @dataclass
 class FilterSpec:
@@ -31,6 +35,7 @@ class FilterSpec:
     state: list[str] | None = None
     cont: str | None = None
     call_prefix: list[str] | None = None
+    country: list[str] | None = None
 
 
 def render_ar6(spec: FilterSpec) -> str:
@@ -48,6 +53,10 @@ def render_ar6(spec: FilterSpec) -> str:
             parts.append(f"Call={spec.call_prefix[0]}*")
         else:
             parts.append(f"Call=[{','.join(p + '*' for p in spec.call_prefix)}]")
+
+    if spec.country:
+        one = len(spec.country) == 1
+        parts.append(f"Cty={spec.country[0]}" if one else f"Cty=[{','.join(spec.country)}]")
 
     band_expr = " OR ".join(f"Band={b}" for b in spec.bands)
     parts.append(f"({band_expr})")
@@ -68,6 +77,8 @@ def render_dxspider(spec: FilterSpec) -> str:
         rule += f" and call_state {','.join(spec.state)}"
     if spec.call_prefix:
         rule += f" and call {','.join(spec.call_prefix)}"
+    if spec.country:
+        rule += f" and call_dxcc {','.join(spec.country)}"
     return "\n".join(["clear/rbn all", f"accept/rbn 1 {rule}", f"set/skimmer {spec.mode.lower()}", "show/filter"])
 
 
@@ -86,6 +97,16 @@ def parse_bands(band_str: str) -> list[int]:
             sys.exit(1)
         bands.append(val)
     return bands
+
+
+def parse_countries(text: str) -> list[str]:
+    """Cluster country prefixes, with UK expanded and repeats dropped."""
+    out = []
+    for c in (c.strip().upper() for c in text.split(",")):
+        if not re.fullmatch(r"(?=.*[A-Z])[A-Z0-9]{1,4}(/[A-Z])?", c):
+            raise ValueError(f"'{c}' is not a country prefix; use callsign prefixes such as DL, EA or GM, or UK")
+        out += UK if c == "UK" else [c]
+    return list(dict.fromkeys(out))
 
 
 def spotters_near(grid: str, tier: str, bands: list[int]) -> list[str]:
@@ -129,6 +150,7 @@ def status(args) -> str:
         ("--state", args.state or "not set", "US states, Canadian provinces, e.g. WV or BC,AB"),
         ("--cont", args.cont or "not set", ", ".join(sorted(VALID_CONTINENTS))),
         ("--call-prefix", args.call_prefix or "not set", "callsign starts, e.g. JA or G,M"),
+        ("--country", args.country or "not set", "country prefixes, e.g. DL or GM,F; UK for all UK nations"),
         ("--cluster", args.cluster, ", ".join(RENDERERS)),
         ("--update", "action", "no value"),
         ("--qrz-grid-lookup", "action", "no value"),
@@ -150,6 +172,7 @@ def main():
                "  spot_filter.py --call-prefix MB\n"
                "  spot_filter.py --call-prefix G,M,F,PA,ON\n"
                "  spot_filter.py --bands 40,20,17,15,12,10 --spotters regional --call-prefix JA,BY\n"
+               "  spot_filter.py --country UK\n"
                "  spot_filter.py --update\n"
                "  spot_filter.py --grid IO91wm --spotters regional",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -198,6 +221,10 @@ def main():
         "--call-prefix",
         help="Filter by callsign prefix, comma-separated for multiple (e.g. G,M or G,M,F,PA,ON)"
     )
+    dx_group.add_argument(
+        "--country",
+        help="Filter spotted stations by country prefix, comma-separated (e.g. DL or GM,F). UK means all UK nations"
+    )
 
     args = parser.parse_args()
 
@@ -229,6 +256,12 @@ def main():
         )
         sys.exit(1)
 
+    try:
+        country = parse_countries(args.country) if args.country is not None else None
+    except ValueError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)
+
     spotters = SPOTTER_TIERS[args.spotters]
     if args.grid:
         try:
@@ -244,6 +277,7 @@ def main():
         state=[s.strip().upper() for s in args.state.split(",")] if args.state else None,
         cont=args.cont.upper() if args.cont else None,
         call_prefix=[p.strip().upper() for p in args.call_prefix.split(",")] if args.call_prefix else None,
+        country=country,
     )
 
     renderer = RENDERERS[args.cluster]

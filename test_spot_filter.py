@@ -332,6 +332,23 @@ class CommandLine(Tmp):
         self.assertEqual((code, out), (1, ""))
         self.assertIn("continent", err)
 
+    def test_country(self):
+        uk = "G,GM,GW,GI,GD,GJ,GU"
+        for arg, ar6, spider in (("dl", "Cty=DL", "DL"), ("DL, f", "Cty=[DL,F]", "DL,F"),
+                                 ("uk", f"Cty=[{uk}]", uk), ("GM,UK", "Cty=[GM,G,GW,GI,GD,GJ,GU]", "GM,G,GW,GI,GD,GJ,GU")):
+            code, out, err = self.run_cli("--country", arg)
+            self.assertEqual((code, err), (0, ""))
+            self.assertIn(f" AND {ar6} AND (Band=40", out)
+            out = self.run_cli("--country", arg, "--cluster", "dxspider")[1]
+            self.assertIn(f" and call_dxcc {spider}\n", out)
+
+    def test_country_rejects_bad_input(self):
+        for bad in ("", "DL,", "Germany", "G]", "61"):
+            code, out, err = self.run_cli("--country", bad)
+            self.assertEqual((code, out), (1, ""), bad)
+            self.assertIn("not a country prefix", err)
+        self.assertEqual(self.run_cli("--country", "G", "--cont", "EU")[0], 2)
+
     def test_cc_cluster_is_gone(self):
         self.assertEqual(self.run_cli("--cluster", "cc")[0], 2)
 
