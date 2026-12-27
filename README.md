@@ -54,6 +54,7 @@ python spot_filter.py --help
 - Write lists with commas and no spaces.
 - `--update` and `--qrz-grid-lookup` print no filter. Use both together to run the update first; filter options are ignored.
 - In PowerShell, add `| Set-Clipboard` to copy the filter.
+- NC7J keeps your filter after you log out. A new filter replaces the old one completely.
 
 ### Examples
 

@@ -39,7 +39,7 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <tr><td>Never use more than 13 skimmers</td><td class="s">Met</td></tr>
 <tr><td>Fill from local skimmers first; within each group rank by uptime, then number of spots, then distance</td><td>Met</td></tr>
 <tr><td>Average several days, so outages and poor propagation do not distort the choice</td><td class="s">Met: 7 days</td></tr>
-<tr><td>If a skimmer lists no grid, use its operator's grid</td><td>Built (<code>--qrz-grid-lookup</code>); not yet run against QRZ</td></tr>
+<tr><td>If a skimmer lists no grid, use its operator's grid</td><td>Met: <code>--qrz-grid-lookup</code> found 25 of 26 on 27 December</td></tr>
 <tr><td>Need no password for normal use, and never save one</td><td>Met by the tool; an old password was removed from the repository history</td></tr>
 <tr><td>Print no filter when no skimmer is in range</td><td class="s">Met</td></tr>
 <tr><td>Go online only when asked, and lightly</td><td>Met: only <code>--update</code> and <code>--qrz-grid-lookup</code></td></tr>
@@ -51,7 +51,7 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <tr><th>Area</th><th>State</th></tr>
 <tr><td>AR-Cluster V6 filters</td><td>Working; used live on NC7J</td></tr>
 <tr><td>Skimmer finder (<code>--grid</code>, <code>--update</code>)</td><td>Working; saved data covers 20&ndash;26 December</td></tr>
-<tr><td>UK research report</td><td>Written; the live test result still needs adding</td></tr>
+<tr><td>UK research report</td><td>Written; includes the live test</td></tr>
 <tr><td>CC Cluster and DXSpider filters</td><td class="open">Not started; choosing either gives an error</td></tr>
 <tr><td>Tests</td><td>55 of 55 pass (40 for the tool, 11 for the research scripts, 4 for the QRZ skill)</td></tr>
 <tr><td>GitHub</td><td class="open">Public; old password removed from the history</td></tr>
@@ -96,7 +96,8 @@ python spot_filter.py --grid IO91wm --spotters regional | Set-Clipboard</code></
 </ol>
 <h3>Live tests on NC7J</h3>
 <ul>
-<li><b>London regional filter, chosen by the earlier nearest-13 rule:</b> NC7J accepted all 13 skimmers. All 1,116 spots counted after the change came from the list. Ten of the 13 sent spots during the test, which lasted about 15 minutes.</li>
+<li><b>London regional filter, current local-first ranking (27 December, 1950&ndash;2014Z):</b> all 313 spots came from the list, and 12 of the 13 skimmers sent spots. G3AKX sent the most, 62. Most spots were on 80 m (204) and 40 m (93).</li>
+<li><b>London regional filter, earlier nearest-13 rule (26&ndash;27 December):</b> NC7J accepted all 13 skimmers. All 1,116 spots counted after the change came from the list. Ten of the 13 sent spots during the test, which lasted about 15 minutes.</li>
 <li><b>Western US regional filter:</b> accepted on <code>N6YU</code> and <code>N6YU-7</code>, with 13 skimmers on 40, 20, 15 and 10 m.</li>
 <li><b>Filters persist:</b> on <code>N6YU</code>, NC7J kept the filter after logout. A new filter replaces the old one completely.</li>
 </ul>
@@ -116,8 +117,6 @@ python spot_filter.py --grid IO91wm --spotters regional | Set-Clipboard</code></
 <h2>Yet to accomplish</h2>
 <ol>
 <li><b>Ask GitHub Support to purge the old commits,</b> which can still be opened by ID.</li>
-<li><b>Run <code>--qrz-grid-lookup</code></b> once with the new password.</li>
-<li><b>Bring the documents up to date.</b> Record the NC7J test in the UK report (both copies), and note in the README that filters persist.</li>
 <li><b>Add DXSpider and CC Cluster filters.</b> Their commands differ from AR-Cluster's. DXSpider also drops the suffix from skimmer callsigns, so it cannot tell <code>G0TMX</code> from <code>G0TMX-1</code>. Each needs a live test.</li>
 <li><b>Test the continent filter</b> (<code>--cont AS</code>) during a real contest.</li>
 <li><b>Check the filter on <code>N6YU-8</code></b> if the logging software uses that login.</li>
