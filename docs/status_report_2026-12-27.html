@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>spot_filter status, 27 December 2026</title>
+<style>
+:root{color-scheme:light dark;--bg:#fffff8;--ink:#161613;--mut:#66665e;--hair:#d9d8cc;--acc:#a3240f}
+@media(prefers-color-scheme:dark){:root{--bg:#171714;--ink:#e6e4d8;--mut:#a09e92;--hair:#3b3a34;--acc:#ee8a70}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif}
+main{max-width:860px;margin:0 auto;padding:52px 32px 80px}
+h1{font-weight:400;font-size:36px;line-height:1.15;margin:0 0 6px}
+h2{font-weight:400;font-style:italic;font-size:25px;margin:44px 0 8px}
+h3{font-weight:400;font-style:italic;font-size:19px;margin:26px 0 4px}
+p{margin:8px 0;max-width:680px}.by,.note{color:var(--mut);font-size:15px}
+ul,ol{padding-left:22px;margin:8px 0;max-width:700px}li{margin:7px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15.5px;line-height:1.4;margin:12px 0;border-top:1px solid;border-bottom:1px solid}
+th{font-weight:400;font-style:italic;text-align:left;border-bottom:1px solid var(--hair)}
+th,td{padding:6px 16px 6px 0;vertical-align:top}
+.n{text-align:right;font-variant-numeric:tabular-nums}.s{white-space:nowrap}.open{color:var(--acc)}
+code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px solid var(--hair);padding:4px 0 4px 14px;margin:10px 0}
+@media(max-width:560px){main{padding:30px 18px}h1{font-size:29px}}
+</style></head><body><main>
+<h1>spot_filter: project status</h1>
+<p class="by">27 December 2026</p>
+<p><b>The tool works end to end on AR-Cluster V6. CC Cluster and DXSpider filters are not written yet,</b> and that is the main gap for UK users. All 55 tests pass.</p>
+<p>An old QRZ password was published in this repository. The owner changed it on 27 December; it still needs removing from the history.</p>
+
+<h2>Goal</h2>
+<p>Show only DX cluster spots heard by skimmers near the operator, so the spots reflect what that station might hear. The tool builds a filter command to paste into the cluster. It began with fixed lists for the western US and now covers any grid square, with UK operators as the first case.</p>
+<p>The choice of skimmers must be repeatable and must not depend on AI.</p>
+
+<h2>Product requirements</h2>
+<p class="note">Gathered from the README, the decision record and choices made during the build.</p>
+<div class="scroll"><table>
+<tr><th>Requirement</th><th>Status</th></tr>
+<tr><td>Produce a one-line filter command, ready to paste</td><td class="s">Met</td></tr>
+<tr><td>Filter by band and, optionally, by the spotted station's state, continent or callsign prefix</td><td>Met; continent filter not tested in a contest</td></tr>
+<tr><td>Choose skimmers from a grid square: local within 100 km, regional within 400 km</td><td class="s">Met</td></tr>
+<tr><td>Never use more than 13 skimmers</td><td class="s">Met</td></tr>
+<tr><td>Fill from local skimmers first; within each group rank by uptime, then number of spots, then distance</td><td>Met</td></tr>
+<tr><td>Average several days, so outages and poor propagation do not distort the choice</td><td class="s">Met: 7 days</td></tr>
+<tr><td>If a skimmer lists no grid, use its operator's grid</td><td>Built (<code>--qrz-grid-lookup</code>); not yet run against QRZ</td></tr>
+<tr><td>Need no password for normal use, and never save one</td><td>Met by the tool; an old password remains in the repository history</td></tr>
+<tr><td>Print no filter when no skimmer is in range</td><td class="s">Met</td></tr>
+<tr><td>Go online only when asked, and lightly</td><td>Met: only <code>--update</code> and <code>--qrz-grid-lookup</code></td></tr>
+<tr><td>Support the three main cluster types</td><td class="s open">1 of 3</td></tr>
+</table></div>
+
+<h2>Status</h2>
+<div class="scroll"><table>
+<tr><th>Area</th><th>State</th></tr>
+<tr><td>AR-Cluster V6 filters</td><td>Working; used live on NC7J</td></tr>
+<tr><td>Skimmer finder (<code>--grid</code>, <code>--update</code>)</td><td>Working; saved data covers 20&ndash;26 December</td></tr>
+<tr><td>UK research report</td><td>Written; the live test result still needs adding</td></tr>
+<tr><td>CC Cluster and DXSpider filters</td><td class="open">Not started; choosing either gives an error</td></tr>
+<tr><td>Tests</td><td>55 of 55 pass (40 for the tool, 11 for the research scripts, 4 for the QRZ skill)</td></tr>
+<tr><td>GitHub</td><td class="open">Public and up to date; old password still in the history</td></tr>
+</table></div>
+
+<h2>What works</h2>
+<h3>Command syntax</h3>
+<pre><code>python spot_filter.py [--bands LIST] [--spotters {local,regional}] [--grid GRID]
+                      [--state LIST | --cont CODE | --call-prefix LIST]
+                      [--cluster {ar6,cc,dxspider}]
+python spot_filter.py --update
+python spot_filter.py --qrz-grid-lookup
+python spot_filter.py --help</code></pre>
+<div class="scroll"><table>
+<tr><th>Option</th><th>Value</th><th>Default</th><th>What it does</th></tr>
+<tr><td class="s"><code>-h, --help</code></td><td></td><td></td><td>Show the built-in help, then exit.</td></tr>
+<tr><td class="s"><code>--bands</code></td><td>LIST</td><td><code>40,20,15</code></td><td>Bands in metres, comma-separated. Valid: 160, 80, 60, 40, 30, 20, 17, 15, 12, 10, 6.</td></tr>
+<tr><td class="s"><code>--spotters</code></td><td>local or regional</td><td><code>local</code></td><td>Which skimmers to use. Without <code>--grid</code>: the built-in California lists, 3 skimmers within 50 mi or 13 within about 1,000 mi. With <code>--grid</code>: skimmers within 100 km or 400 km of you, 13 at most.</td></tr>
+<tr><td class="s"><code>--grid</code></td><td>GRID</td><td></td><td>Your 4- or 6-character grid square, such as <code>IO91</code> or <code>IO91wm</code>. Uses saved data, so run <code>--update</code> first.</td></tr>
+<tr><td class="s"><code>--state</code></td><td>LIST</td><td></td><td>Only spots of stations in these US states or Canadian provinces, such as <code>WV</code> or <code>BC,AB,ON</code>.</td></tr>
+<tr><td class="s"><code>--cont</code></td><td>CODE</td><td></td><td>Only spots of stations on one continent: AF, AN, AS, EU, NA, OC or SA.</td></tr>
+<tr><td class="s"><code>--call-prefix</code></td><td>LIST</td><td></td><td>Only spots of callsigns starting with these prefixes, such as <code>JA</code> or <code>G,M,F</code>.</td></tr>
+<tr><td class="s"><code>--cluster</code></td><td>ar6, cc or dxspider</td><td><code>ar6</code></td><td>Cluster software. Only <code>ar6</code> (AR-Cluster V6) works so far; the others return an error.</td></tr>
+<tr><td class="s"><code>--update</code></td><td></td><td></td><td>Go online: download the RBN node list and any missing daily files from the last 7 days, then exit.</td></tr>
+<tr><td class="s"><code>--qrz-grid-lookup</code></td><td></td><td></td><td>Go online: look up the operator's QRZ grid for skimmers that list none, then exit. Asks for your own QRZ login and never saves it.</td></tr>
+</table></div>
+<ul>
+<li>Every option is optional. With none, you get the <code>local</code> list on 40, 20 and 15 m.</li>
+<li>Use only one of <code>--state</code>, <code>--cont</code> and <code>--call-prefix</code>.</li>
+<li>Write lists with commas and no spaces.</li>
+<li><code>--update</code> and <code>--qrz-grid-lookup</code> print no filter. Use both together to run the update first; filter options are ignored.</li>
+<li>In PowerShell, add <code>| Set-Clipboard</code> to copy the filter.</li>
+</ul>
+<h3>Examples</h3>
+<pre><code>python spot_filter.py --bands 40,20,15,10 --spotters regional
+python spot_filter.py --grid IO91wm --spotters regional | Set-Clipboard</code></pre>
+<h3>How skimmers are chosen</h3>
+<ol>
+<li>Keep skimmers in range that have spots in the newest saved day and used the chosen bands that week.</li>
+<li>Drop any with uptime below 25%. Uptime counts only hours when at least two neighboring skimmers were spotting, so a dead band is not held against a skimmer.</li>
+<li>Put skimmers within 100 km first, then the rest. Within each group, rank by uptime to the whole percent, then CW spots per day on the chosen bands, then distance. Take the best 13.</li>
+</ol>
+<h3>Live tests on NC7J</h3>
+<ul>
+<li><b>London regional filter, chosen by the earlier nearest-13 rule:</b> NC7J accepted all 13 skimmers. All 1,116 spots counted after the change came from the list. Ten of the 13 sent spots during the test, which lasted about 15 minutes.</li>
+<li><b>Western US regional filter:</b> accepted on <code>N6YU</code> and <code>N6YU-7</code>, with 13 skimmers on 40, 20, 15 and 10 m.</li>
+<li><b>Filters persist:</b> on <code>N6YU</code>, NC7J kept the filter after logout. A new filter replaces the old one completely.</li>
+</ul>
+<h3>UK coverage</h3>
+<p>Skimmers the tool selects on its default bands (40, 20 and 15 m), using the saved data:</p>
+<div class="scroll"><table>
+<tr><th>Near</th><th>Grid</th><th class="n">Local, 100 km</th><th class="n">Regional, 400 km</th></tr>
+<tr><td>London</td><td>IO91wm</td><td class="n">8</td><td class="n">13</td></tr>
+<tr><td>Newcastle</td><td>IO94ex</td><td class="n">0</td><td class="n">13</td></tr>
+<tr><td>Plymouth</td><td>IO70wj</td><td class="n">0</td><td class="n">12</td></tr>
+<tr><td>Inverness</td><td>IO77vl</td><td class="n">3</td><td class="n">6</td></tr>
+<tr><td>Belfast</td><td>IO74bo</td><td class="n">1</td><td class="n">9</td></tr>
+</table></div>
+<h3>Speed</h3>
+<p>The latest seven-day download took 10 seconds; the first took 25. Choosing skimmers from saved data takes about 0.2 seconds.</p>
+
+<h2>Yet to accomplish</h2>
+<ol>
+<li><b>Remove the old QRZ password from the repository history.</b> It has been changed, and the settings file that leaked it is no longer tracked.</li>
+<li><b>Run <code>--qrz-grid-lookup</code></b> once with the new password.</li>
+<li><b>Bring the documents up to date.</b> Record the NC7J test in the UK report (both copies), and note in the README that filters persist.</li>
+<li><b>Add DXSpider and CC Cluster filters.</b> Their commands differ from AR-Cluster's. DXSpider also drops the suffix from skimmer callsigns, so it cannot tell <code>G0TMX</code> from <code>G0TMX-1</code>. Each needs a live test.</li>
+<li><b>Test the continent filter</b> (<code>--cont AS</code>) during a real contest.</li>
+<li><b>Check the filter on <code>N6YU-8</code></b> if the logging software uses that login.</li>
+<li><b>Sort out loose files:</b> <code>spot_filt.cmd</code> is uncommitted. A shortcut in <code>C:\Users\johnn\bin</code> points to a folder that no longer exists.</li>
+</ol>
+<h3>Known limits</h3>
+<ul>
+<li><b>Grid squares are entered by skimmer operators.</b> Of 19 callsigns checked against QRZ, 16 matched exactly; G7NVQ differed by 58 km.</li>
+<li><b>Skimmers with no grid are skipped until <code>--qrz-grid-lookup</code> is run.</b> On 26 December the only one worldwide was JK1QLQ in Japan, so UK results are unaffected today.</li>
+<li><b>Regional places can go to distant skimmers.</b> Four of London's 13 are in Belgium or the Netherlands.</li>
+<li><b>The data goes stale.</b> Run <code>--update</code> about once a day; the tool warns when saved data is more than two days old.</li>
+<li><b>A quiet cluster can look like a broken filter.</b> If no listed skimmer is spotting, nothing arrives and the cluster gives no warning.</li>
+</ul>
+</main></body></html>

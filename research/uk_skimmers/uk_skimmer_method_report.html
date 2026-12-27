@@ -35,7 +35,7 @@ code{font:13.5px Consolas,Menlo,monospace} .k{color:var(--acc)} summary{cursor:p
 <h2>Summary of findings</h2>
 <ul>
 <li><b>Use node grid + great-circle distance + seven days of spots.</b> The node list says where a skimmer is; the archive says whether it works. Neither suffices alone.<span class="sn">Evidence marks. <b>M</b>: measured or viewed directly for this report. <b>R</b>: source read by a researcher. <b>S</b>: search snippet only. <b>I</b>: inference.</span></li>
-<li><b>Built and run.</b> <code>spot_filter.py --grid</code> implements the method: local 100 km, regional 400 km, nearest 13 at most. The first seven-day update took 25 s.<span class="sn"><b>M</b>. 26 Dec 2026, home connection. A repeat query takes 0.2 s.</span></li>
+<li><b>Built and run.</b> <code>spot_filter.py --grid</code> implements the method: local 100 km, regional 400 km, 13 at most: local ones first, then by uptime, spots and distance. The first seven-day update took 25 s.<span class="sn"><b>M</b>. 26 Dec 2026, home connection. A repeat query takes 0.2 s.</span></li>
 <li><b>No UK recipe or ready-made tool surfaced</b> in RBN-OPS, QRZ, eHam or the wider-web search.</li>
 <li><b>Local coverage is patchy.</b> Listed within 100 km: London 8 nodes; Manchester, Newcastle and Plymouth none. The tool says so rather than returning an empty filter.</li>
 <li><b>The list must refresh.</b> 6 of 21 British Isles nodes were first seen under 30 days ago.<span class="sn"><b>M</b>. G7NVQ, M0NOJ, G0TMX-1, M0LTE, MM9SQL, GM0MAK. <a href="https://reversebeacon.net/nodes/">RBN node list</a>, 26 Dec, about 21:45 UTC.</span></li>
@@ -92,7 +92,7 @@ code{font:13.5px Consolas,Menlo,monospace} .k{color:var(--acc)} summary{cursor:p
 <tr><td>Node never uses the peers’ bands<td>Not covered<td>Ignored</table></div>
 <ul>
 <li><b>Reliability</b> = hours node spotted ÷ hours two or more peers spotted on its bands.<span class="sn"><b>M</b>. A first version scored each band separately. It marked G3YPP 54% on 22 Dec though it spotted in all 24 hours: it was penalising weak reception, not outage.</span></li>
-<li><b>Sensitivity</b> = share of peers’ distinct (DX call, band, hour) the node also reported.</li>
+<li><b>Sensitivity</b> = share of peers’ distinct (DX call, band, hour) the node also reported. The tool now uses a simpler measure: CW spots per day on the chosen bands.</li>
 <li><b>It finds outages.</b> On 28 November G3AKX was up 1 hour of 24 and G0TMX 6; both were up 24 of 24 on 22 December.<span class="sn"><b>M</b>. Causes unknown. The archive shows silence, not why.</span></li>
 <li><b>One day misleads.</b> Of 19 British Isles nodes active on 22 December, 8 were absent on 28 November, a contest day.<span class="sn"><b>M</b>. G0TMX-1, G6AD, G7NVQ, G7SOZ, M0NOJ, GM0MAK, MM9SQL, GI4DOH absent from the archive; some had not yet joined RBN.</span></li>
 <li><b>Peers</b> must be other sites. Nodes sharing a site fail together.</li>
@@ -120,16 +120,16 @@ code{font:13.5px Consolas,Menlo,monospace} .k{color:var(--acc)} summary{cursor:p
 <tr><td>Own skimmer<td>Yes<td>No<td>Hears what your antenna hears<td>Hardware; finds no one else’s</table></div>
 <ul>
 <li><b>Seven days or one.</b> One day is lighter but confuses a bad day with a bad node.</li>
-<li><b>Radius or nearest <i>N</i>.</b> A tight radius keeps spots relevant but can come back empty. Chosen: 100 and 400 km, capped at the nearest 13.</li>
+<li><b>Radius or nearest <i>N</i>.</b> A tight radius keeps spots relevant but can come back empty. Chosen: 100 and 400 km, capped at the best 13.</li>
 <li><b>Include or exclude.</b> Including a deaf node costs little; omitting a good one loses spots. Set thresholds low.</li>
 </ul>
 
 <h2>Recommendation</h2>
-<p><b>Use the first method, now built. Exclude only dead or persistently intermittent nodes; use sensitivity to sort.</b></p>
+<p><b>Use the first method, now built. Exclude only dead or persistently intermittent nodes; take local ones first, then rank by uptime, CW spots per day and distance.</b></p>
 <ol>
 <li><b>Locate.</b> Node list, plus a small override table for wrong grids.</li>
 <li><b>Gate.</b> Require spots in the latest daily file. Drop nodes below 25% seven-day reliability.</li>
-<li><b>Select.</b> Local within 100 km, regional within 400 km, nearest 13 at most. Mark new nodes and score them from first appearance.</li>
+<li><b>Select.</b> Local within 100 km, regional within 400 km, best 13 at most. Mark new nodes and score them from first appearance.</li>
 <li><b>Emit.</b> Explicit callsigns. AR-Cluster works now; CC Cluster and DXSpider output, and an optional block list, are not built.</li>
 <li><b>Maintain.</b> Fetch one file a day; keep hourly summaries, not raw spots.</li>
 </ol>
