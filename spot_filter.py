@@ -1,4 +1,5 @@
 import argparse
+import getpass
 import sys
 from dataclasses import dataclass
 
@@ -121,7 +122,7 @@ def main():
     parser.add_argument(
         "--spotters", choices=SPOTTER_TIERS.keys(), default="local",
         help="Spotter tier. Default: local. Built-in California lists: <=50mi or <=1000mi. "
-             "With --grid: active skimmers within 100 km or 400 km, nearest 13 at most"
+             "With --grid: active skimmers within 100 km or 400 km, best 13 at most"
     )
     parser.add_argument(
         "--grid",
@@ -129,7 +130,12 @@ def main():
     )
     parser.add_argument(
         "--update", action="store_true",
-        help="Download recent RBN data, then exit. The only option that goes online"
+        help="Download recent RBN data, then exit"
+    )
+    parser.add_argument(
+        "--qrz-grid-lookup", action="store_true",
+        help="Optional: for skimmers with no grid, look up the operator's grid on QRZ, then exit. "
+             "Asks for your own QRZ login and never saves it"
     )
     parser.add_argument(
         "--cluster", choices=RENDERERS.keys(), default="ar6",
@@ -152,9 +158,12 @@ def main():
 
     args = parser.parse_args()
 
-    if args.update:
+    if args.update or args.qrz_grid_lookup:
         try:
-            finder.update()
+            if args.update:
+                finder.update()
+            if args.qrz_grid_lookup:
+                finder.qrz_grids(input("QRZ username: ").strip(), getpass.getpass("QRZ password (hidden): "))
         except finder.FinderError as e:
             print(f"Error: {e}", file=sys.stderr)
             sys.exit(1)

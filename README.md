@@ -13,11 +13,11 @@ DX cluster filter configuration for contest band monitoring on the NC7J AR-Clust
 | **Machine** | Lenovo ThinkCentre M70s |
 | **OS** | Windows 11 Pro |
 | **Python** | 3.14.2 |
-| **Project path** | `C:\Users\johnn\Radio\Projects\spot_filt\` |
+| **Project path** | `C:\Users\johnn\Projects\spot_filt\` |
 
 ## spot_filter.py — Filter String Generator
 
-Generates a one-line `SET DX FILTER` command string that you paste into N1MM's cluster command window (or any telnet client connected to an AR-Cluster V6 node). The script does not connect to the cluster itself — it only builds the command string. Only `--update` goes online.
+Generates a one-line `SET DX FILTER` command string that you paste into N1MM's cluster command window (or any telnet client connected to an AR-Cluster V6 node). The script does not connect to the cluster itself — it only builds the command string. Only `--update` and `--qrz-grid-lookup` go online.
 
 CC Cluster and DX Spider grammars are stubbed out but not yet implemented. Selecting `--cluster cc` or `--cluster dxspider` will return an error.
 
@@ -26,21 +26,34 @@ CC Cluster and DX Spider grammars are stubbed out but not yet implemented. Selec
 From anywhere (if installed to PATH) or from the `spot_filt` directory:
 
 ```
-python spot_filter.py --bands <band_list> [--spotters <tier>] [--cluster <type>] [--state <ST> | --cont <CODE> | --call-prefix <PREFIX>]
+python spot_filter.py [--bands LIST] [--spotters {local,regional}] [--grid GRID]
+                      [--state LIST | --cont CODE | --call-prefix LIST]
+                      [--cluster {ar6,cc,dxspider}]
+python spot_filter.py --update
+python spot_filter.py --qrz-grid-lookup
+python spot_filter.py --help
 ```
 
-### Parameters
+### Options
 
-| Parameter | Required | Default | Description |
-|-----------|----------|---------|-------------|
-| `--bands` | No | `40,20,15` | Comma-separated band list in meters (e.g. `40,20,15,10`). Valid bands: 160, 80, 60, 40, 30, 20, 17, 15, 12, 10, 6. |
-| `--spotters` | No | `local` | Spotter tier. `local` = 3 skimmers within 50 mi (W6YX, AK6RI-1, N6TV). `regional` = 13 skimmers within ~1000 mi (includes local + ND7K, KW7MM, etc.). |
-| `--grid` | No | — | Your grid square (e.g. `IO91wm`). Replaces the built-in lists with active skimmers near you: `local` = within 100 km, `regional` = within 400 km, nearest 13 at most. Uses saved data. |
-| `--update` | No | — | Download the RBN node list and any missing daily files from the last 7 days, then exit. |
-| `--cluster` | No | `ar6` | Cluster grammar type. `ar6` = AR-Cluster V6 (fully implemented). `cc` and `dxspider` = not yet implemented. |
-| `--state` | No | — | Filter spotted stations by US state (e.g. `WV`, `CA`). Mutually exclusive with `--cont` and `--call-prefix`. |
-| `--cont` | No | — | Filter spotted stations by continent (`AF`, `AN`, `AS`, `EU`, `NA`, `OC`, `SA`). Mutually exclusive with `--state` and `--call-prefix`. |
-| `--call-prefix` | No | — | Filter spotted stations by callsign prefix (e.g. `JA`, `VK`, `G`). Mutually exclusive with `--state` and `--cont`. |
+| Option | Value | Default | What it does |
+|---|---|---|---|
+| `-h, --help` | — | — | Show the built-in help, then exit. |
+| `--bands` | LIST | `40,20,15` | Bands in metres, comma-separated. Valid: 160, 80, 60, 40, 30, 20, 17, 15, 12, 10, 6. |
+| `--spotters` | local or regional | `local` | Which skimmers to use. Without `--grid`: the built-in California lists, 3 skimmers within 50 mi or 13 within about 1,000 mi. With `--grid`: skimmers within 100 km or 400 km of you, 13 at most. |
+| `--grid` | GRID | — | Your 4- or 6-character grid square, such as `IO91` or `IO91wm`. Uses saved data, so run `--update` first. |
+| `--state` | LIST | — | Only spots of stations in these US states or Canadian provinces, such as `WV` or `BC,AB,ON`. |
+| `--cont` | CODE | — | Only spots of stations on one continent: AF, AN, AS, EU, NA, OC or SA. |
+| `--call-prefix` | LIST | — | Only spots of callsigns starting with these prefixes, such as `JA` or `G,M,F`. |
+| `--cluster` | ar6, cc or dxspider | `ar6` | Cluster software. Only `ar6` (AR-Cluster V6) works so far; the others return an error. |
+| `--update` | — | — | Go online: download the RBN node list and any missing daily files from the last 7 days, then exit. |
+| `--qrz-grid-lookup` | — | — | Go online: look up the operator's QRZ grid for skimmers that list none, then exit. Asks for your own QRZ login and never saves it. |
+
+- Every option is optional. With none, you get the `local` list on 40, 20 and 15 m.
+- Use only one of `--state`, `--cont` and `--call-prefix`.
+- Write lists with commas and no spaces.
+- `--update` and `--qrz-grid-lookup` print no filter. Use both together to run the update first; filter options are ignored.
+- In PowerShell, add `| Set-Clipboard` to copy the filter.
 
 ### Examples
 
@@ -50,6 +63,7 @@ python spot_filter.py --bands 40,20,15,10
 python spot_filter.py --bands 40,20,15,10 --spotters regional --cont AS
 python spot_filter.py --state WV
 python spot_filter.py --bands 40,20,17,15,12,10 --spotters regional --call-prefix JA
+python spot_filter.py --grid IO91wm --spotters regional | Set-Clipboard
 ```
 
 ## Skimmers near you
@@ -62,10 +76,18 @@ python spot_filter.py --grid IO91wm --spotters regional
 - **Run `--update` first**, then about once a day. The first run fetches seven daily files (about 57 MB for 19–25 December); later runs fetch one. Raw files are deleted; small summaries stay in `data/`.
 - **Output:** the filter goes to stdout; the skimmer table and any warning go to stderr.
 - **On:** a skimmer must have spots in the newest saved day, and have used one of your `--bands` that week.
+- **Ranking:** skimmers within 100 km come first, then the rest. Within each group: uptime (to the whole percent), then spots per day, then distance. The first 13 are used.
 - **Uptime:** hours it spotted ÷ hours when at least two neighbouring skimmers spotted on its bands. Dead bands and missing files don't count against it. Below 25% is dropped.
-- **Hears:** share of its neighbours' spots it also reported, on your bands. Used for display order only.
+- **Spots/day:** CW spots on your `--bands`, averaged over the saved days.
 - **No match:** no filter is printed; the message names the nearest active skimmer.
-- **Wrong or missing grid:** add a line to `skimmer_grid_overrides.csv`, then delete `data/` and run `--update` again to refresh the Hears figures.
+- **Missing grid:** `--qrz-grid-lookup` substitutes the operator's grid from QRZ. The table marks these `QRZ grid`, because a home address need not be the receiver site. Portable calls such as `DF4UE/EA8` are left out.
+- **Wrong grid:** add a line to `skimmer_grid_overrides.csv`; it takes effect at once and beats both RBN and QRZ.
+
+## Passwords
+
+- Building filters, `--grid` and `--update` need no account or password.
+- `--qrz-grid-lookup` needs your own QRZ login. It asks each time, hides the password as you type, sends it only to QRZ over HTTPS, and never saves it. QRZ may return fewer details without a paid subscription.
+- Never put a password in a command line, a script or `.claude/` settings: commands you approve can be saved there and committed.
 
 Tests: `python -m unittest test_spot_filter`
 

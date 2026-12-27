@@ -2,6 +2,7 @@
 import contextlib
 import datetime as dt
 import io
+import re
 import tempfile
 import unittest
 import zipfile
@@ -61,7 +62,7 @@ class Tmp(unittest.TestCase):
 
     def update(self, day=None, nodes=None, now=NOW, **k):
         self.log = []
-        f.update(self.data, self.none, now, self.server(day, nodes), log=self.log.append, **k)
+        f.update(self.data, now, self.server(day, nodes), log=self.log.append, **k)
 
     def find(self, grid="IO91wm", tier="local", bands=(20,), today=NOW.date()):
         return REAL_FIND(grid, tier, bands, self.data, self.none, today)
@@ -110,7 +111,31 @@ class Selection(Tmp):
         self.update(archive({c: range(24) for c in many}), feed(many))
         chosen, _, _ = self.find(tier="regional")
         self.assertEqual(len(chosen), 13)
-        self.assertEqual([g["km"] for g in chosen], sorted(g["km"] for g in chosen))
+        self.assertEqual([g["km"] for g in chosen], sorted(g["km"] for g in chosen))  # all else equal
+
+    def test_rank_uptime_then_spots_then_distance(self):
+        g = lambda call, up, spots, km: {"call": call, "uptime": up, "spots": spots, "km": km}
+        nodes = [g("near", 1, 10, 1), g("nearer", 1, 10, 0.5), g("busy", 0.996, 500, 90),
+                 g("patchy", 0.9, 9999, 2), g("unknown", None, 9999, 1)]
+        self.assertEqual([n["call"] for n in sorted(nodes, key=f.rank)],
+                         ["busy", "nearer", "near", "patchy", "unknown"])
+
+    def test_local_skimmers_fill_first(self):
+        self.update(archive({**ALL_ON, "G1AA": range(12)}))     # local but patchy
+        self.assertEqual(self.calls(tier="regional"), ["G2BB", "G2BB-1", "G1AA", "G3CC", "G4DD"])
+        with mock.patch.object(f, "MAX_SPOTTERS", 3):
+            self.assertEqual(self.calls(tier="regional"), ["G2BB", "G2BB-1", "G1AA"])
+
+    def test_better_far_skimmer_displaces_nearer_one(self):
+        self.update(archive({**ALL_ON, "G1AA": range(12)}))
+        with mock.patch.object(f, "MAX_SPOTTERS", 2):
+            self.assertEqual(self.calls(), ["G2BB", "G2BB-1"])
+        self.assertEqual(self.find()[1]["call"], "G1AA")        # still the nearest
+
+    def test_spots_only_on_chosen_bands(self):
+        self.update()
+        self.assertEqual(self.find()[0][0]["spots"], 24)
+        self.assertEqual(self.find(bands=(20, 40))[0][0]["spots"], 24)
 
     def test_silent_on_latest_day_is_dropped(self):
         day = lambda url: archive({c: h for c, h in ALL_ON.items() if c != "G1AA" or "20261225" not in url})
@@ -151,17 +176,14 @@ class Selection(Tmp):
         self.update()
         self.assertEqual(self.calls(bands=(10,)), [])
 
-    def test_sensitivity(self):
-        z = io.BytesIO()
-        with zipfile.ZipFile(z, "w") as a:
-            rows = [("G1AA", "W1A"), ("G2BB", "W1A"), ("G2BB", "W1B"), ("G3CC", "W1C"), ("G3CC", "W1D")]
-            a.writestr("x", HEAD + "".join(
-                f"{c},G,EU,1,20m,{d},K,NA,CQ,9,2026-12-25 10:00:00,25,CW\n" for c, d in rows))
+    def test_only_cw_is_counted(self):
         p = self.data.parent / "x.zip"
-        p.write_bytes(z.getvalue())
-        s = f.summarise(p, NODES)
-        self.assertEqual(s["G1AA"]["sens"]["20m"], [1, 4])
-        self.assertEqual(s["G2BB"]["sens"]["20m"], [1, 3])
+        with zipfile.ZipFile(p, "w") as z:
+            z.writestr("x", HEAD + "".join(
+                f"G1AA,G,EU,1,{b},W1A,K,NA,CQ,9,2026-12-25 {h}:00:00,25,{m}\n"
+                for b, h, m in (("20m", 10, "CW"), ("20m", 10, "CW"), ("40m", 11, "CW"), ("20m", 12, "RTTY"))))
+        self.assertEqual(f.summarise(p), {"G1AA": {"hours": {"20m": 1 << 10, "40m": 1 << 11},
+                                                   "spots": {"20m": 2, "40m": 1}}})
 
     def test_same_site_is_not_a_peer(self):
         self.assertNotIn("G2BB-1", f.peers_of("G2BB", NODES, NODES))
@@ -173,7 +195,61 @@ class Selection(Tmp):
         self.assertEqual(f.load_grids(self.data, o)[0]["G1AA"], "IO86HA")
 
 
+class QrzGrids(Tmp):
+    """G1AA is missing from the node list; QRZ knows its operator."""
+    def setUp(self):
+        super().setUp()
+        self.update(archive({**ALL_ON, "G1AA-2": range(24), "DF4UE/EA8": range(24), "LOCAL": range(24)}),
+                    feed({c: g for c, g in NODES.items() if c != "G1AA"}))
+        self.asked = []
+
+    def qrz(self, grid="IO91wm", error=""):
+        def opener(req, timeout):
+            self.assertNotIn("hunter2", req.full_url)
+            body = req.data.decode()
+            self.asked.append(body)
+            xml = "<Session><Key>K1</Key></Session>" if "password=" in body else \
+                f"<Callsign><grid>{grid}</grid></Callsign><Session><Error>{error}</Error></Session>"
+            return io.BytesIO(f'<QRZDatabase xmlns="http://xmldata.qrz.com">{xml}</QRZDatabase>'.encode())
+        f.qrz_grids("N0CALL", "hunter2", self.data, self.none, opener, log=lambda m: None)
+
+    def test_operator_grid_fills_the_gap(self):
+        self.assertNotIn("G1AA", self.calls())
+        self.qrz()
+        self.assertEqual([a for a in self.asked if "callsign" in a], ["s=K1&callsign=G1AA"] * 2)
+        found = {g["call"]: g["qrz"] for g in self.find()[0]}
+        self.assertEqual(found, {"G1AA": True, "G1AA-2": True, "G2BB": False, "G2BB-1": False})
+
+    def test_password_never_saved_and_no_repeat_lookup(self):
+        self.qrz(grid="")
+        self.assertFalse(any("hunter2" in p.read_text() for p in self.data.iterdir()))
+        self.asked.clear()
+        self.qrz()
+        self.assertEqual(self.asked, [])
+
+    def test_rbn_grid_beats_qrz(self):
+        (self.data / "qrz_grids.json").write_text('{"G2BB": "IO86HA"}')
+        self.assertEqual(f.load_grids(self.data, self.none)[0]["G2BB"], "IO91RM")
+
+    def test_qrz_refusal_stops(self):
+        with self.assertRaisesRegex(f.FinderError, "Connection refused"):
+            self.qrz(error="Connection refused")
+        self.assertEqual(len(self.asked), 2)
+
+    def test_not_found_continues(self):
+        self.qrz(grid="", error="Not found: G1AA")
+        self.assertEqual(len(self.asked), 3)
+
+
 class Update(Tmp):
+    def test_old_format_is_fetched_again(self):
+        self.update()
+        (self.data / "day_20261225.json").write_text('{"G1AA": {"spots": 5, "hours": {}, "sens": {}}}')
+        self.assertEqual(self.find()[2]["days"], 6)
+        self.urls.clear()
+        self.update()
+        self.assertEqual(self.urls, [f.DAY_URL.format("20261225")])
+
     def test_seven_days_then_nothing(self):
         self.update()
         self.assertEqual(len(self.urls), 8)
@@ -232,6 +308,12 @@ class CommandLine(Tmp):
         self.assertEqual(self.run_cli("--bands", "20", "--spotters", "regional", "--cont", "as")[1],
                          pre + "Cont=AS AND (Band=20) AND (Spotter=[W6YX-#,AK6RI-1-#,N6TV-#,K6FOD-#,WA7LNW-#,"
                          "ND7K-#,K7CO-#,NG7M-#,N7VVX-#,N7TUG-#,KD7EFG-#,KW7MM-#,KW7MM-2-#])\n")
+
+    def test_readme_lists_every_option(self):
+        flags = set(re.findall(r"--[a-z][a-z-]+", self.run_cli("--help")[1]))
+        readme = (Path(__file__).parent / "README.md").read_text(encoding="utf-8")
+        table = set(re.findall(r"--[a-z][a-z-]+", readme[readme.index("### Options"):readme.index("### Examples")]))
+        self.assertEqual(flags, table)
 
     def test_no_160_80_warning(self):
         self.assertEqual(self.run_cli("--bands", "160,80")[2], "")

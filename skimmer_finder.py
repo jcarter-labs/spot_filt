@@ -1,6 +1,6 @@
 """Find active RBN skimmers near a grid square. Stdlib only, no AI.
 
-update() is the only function that goes online. find() uses saved data only.
+Only update() (RBN) and qrz_grids() (QRZ) go online. find() uses saved data only.
 """
 import csv
 import datetime as dt
@@ -17,6 +17,7 @@ DATA = HERE / "data"
 OVERRIDES = HERE / "skimmer_grid_overrides.csv"
 
 NODES_URL = "https://reversebeacon.net/cont_includes/status.php?t=skt"
+QRZ_URL = "https://xmldata.qrz.com/xml/current/"
 DAY_URL = "https://data.reversebeacon.net/rbn_history/{}.zip"
 
 LIMIT_KM = {"local": 100, "regional": 400}
@@ -86,9 +87,9 @@ def parse_nodes(html):
     return nodes
 
 
-def summarise(path, grids):
-    """Stream one daily archive into per-spotter hours and sensitivity by band."""
-    ids, key_band, bits, hours, spots = {}, [], {}, {}, {}
+def summarise(path):
+    """Stream one daily archive into each spotter's hours and spot count by band, CW only."""
+    out = {}
     with zipfile.ZipFile(path) as z:
         members = [m for m in z.infolist() if not m.is_dir()]
         if len(members) != 1 or members[0].file_size > MAX_CSV:
@@ -97,52 +98,22 @@ def summarise(path, grids):
             rows = csv.reader(io.TextIOWrapper(raw, "utf-8", errors="replace", newline=""))
             header = [h.strip().lower() for h in next(rows, [])]
             try:
-                ic, ib, ix, idt = (header.index(c) for c in ("callsign", "band", "dx", "date"))
+                ic, ib, idt, im = (header.index(c) for c in ("callsign", "band", "date", "tx_mode"))
             except ValueError:
                 raise FinderError(f"{Path(path).name}: columns have changed: {header}") from None
             width = len(header)
             for r in rows:
-                if len(r) != width:
-                    continue            # trailing "(n rows)" line or damaged row
+                if len(r) != width or r[im] != "CW":
+                    continue            # "(n rows)" line, damaged row, or mode the filter blocks
                 hh = r[idt][11:13]
                 if not hh.isdigit() or int(hh) > 23:
                     continue
-                call, band, hour = r[ic].upper(), r[ib], int(hh)
-                key = (r[ix], band, hour)
-                n = ids.get(key)
-                if n is None:
-                    n = ids[key] = len(ids)
-                    key_band.append(band)
-                b = bits.get(call)
-                if b is None:
-                    b = bits[call] = bytearray()
-                    hours[call], spots[call] = {}, 0
-                i = n >> 3
-                if i >= len(b):
-                    b.extend(bytes(i + 1 - len(b) + 1024))
-                b[i] |= 1 << (n & 7)
-                hours[call][band] = hours[call].get(band, 0) | 1 << hour
-                spots[call] += 1
-    if not spots:
+                rec = out.setdefault(r[ic].upper(), {"hours": {}, "spots": {}})
+                band = r[ib]
+                rec["hours"][band] = rec["hours"].get(band, 0) | 1 << int(hh)
+                rec["spots"][band] = rec["spots"].get(band, 0) + 1
+    if not out:
         raise FinderError(f"{Path(path).name}: no usable spots")
-
-    heard = {c: int.from_bytes(b, "little") for c, b in bits.items()}
-    band_bytes = {b: bytearray(len(key_band) // 8 + 1) for b in set(key_band)}
-    for n, band in enumerate(key_band):
-        band_bytes[band][n >> 3] |= 1 << (n & 7)
-    band_mask = {b: int.from_bytes(v, "little") for b, v in band_bytes.items()}
-
-    out = {}
-    for call in heard:
-        sens = {}
-        if call in grids:
-            pool = 0
-            for p in peers_of(call, grids, heard):
-                pool |= heard[p]
-            for band in hours[call]:
-                on_band = pool & band_mask[band]
-                sens[band] = [(on_band & heard[call]).bit_count(), on_band.bit_count()]
-        out[call] = {"spots": spots[call], "hours": hours[call], "sens": sens}
     return out
 
 
@@ -158,17 +129,37 @@ def _read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _current(day):
+    """False for files saved before spots were counted by band."""
+    return all(isinstance(r["spots"], dict) for r in day.values())
+
+
 def load_grids(data=DATA, overrides=OVERRIDES):
-    """Return ({call: grid}, {call: first_seen_days}); override grids win."""
+    """Return ({call: grid}, {call: first_seen_days}); overrides, then RBN, then QRZ."""
     path = data / "nodes.json"
     nodes = _read_json(path)["nodes"] if path.exists() else {}
-    grids = {c: n["grid"] for c, n in nodes.items()}
+    qrz = data / "qrz_grids.json"
+    grids = {c: g for c, g in _read_json(qrz).items() if g} if qrz.exists() else {}
+    grids.update((c, n["grid"]) for c, n in nodes.items())
     if overrides.exists():
         with open(overrides, encoding="utf-8", newline="") as f:
             for r in csv.DictReader(f):
                 latlon(r["grid"])
                 grids[r["callsign"].upper()] = r["grid"].upper()
     return grids, {c: n["first_seen_days"] for c, n in nodes.items()}
+
+
+def grids_from_qrz(data=DATA, overrides=OVERRIDES):
+    """Calls whose grid is the operator's QRZ address, not a declared receiver site."""
+    path = data / "qrz_grids.json"
+    if not path.exists():
+        return set()
+    nodes = _read_json(data / "nodes.json")["nodes"]
+    manual = set()
+    if overrides.exists():
+        with open(overrides, encoding="utf-8", newline="") as f:
+            manual = {r["callsign"].upper() for r in csv.DictReader(f)}
+    return {c for c, g in _read_json(path).items() if g and c not in nodes and c not in manual}
 
 
 def load_days(data=DATA, newest=None):
@@ -178,7 +169,8 @@ def load_days(data=DATA, newest=None):
         return {}
     last = dt.datetime.strptime(files[-1].stem[4:], "%Y%m%d").date()
     first = last - dt.timedelta(days=WINDOW_DAYS - 1)
-    return {f.stem[4:]: _read_json(f) for f in files if f.stem[4:] >= f"{first:%Y%m%d}"}
+    days = {f.stem[4:]: _read_json(f) for f in files if f.stem[4:] >= f"{first:%Y%m%d}"}
+    return {d: v for d, v in days.items() if _current(v)}
 
 
 # ---------- online update ----------
@@ -203,7 +195,7 @@ def _download(url, dest, stop_at, opener, clock):
     return size
 
 
-def update(data=DATA, overrides=OVERRIDES, now=None, opener=_open, clock=time.monotonic, log=print):
+def update(data=DATA, now=None, opener=_open, clock=time.monotonic, log=print):
     """Refresh node list (at most daily) and fetch missing days. Safe to re-run."""
     now = now or dt.datetime.now(dt.timezone.utc)
     stop_at = clock() + UPDATE_BUDGET_S
@@ -221,8 +213,10 @@ def update(data=DATA, overrides=OVERRIDES, now=None, opener=_open, clock=time.mo
             if not saved["nodes"]:
                 raise FinderError(f"could not get the RBN node list: {e}") from e
             log(f"Node list not refreshed ({e}); using the saved copy")
-    grids, _ = load_grids(data, overrides)
 
+    for f in data.glob("day_????????.json"):
+        if not _current(_read_json(f)):
+            f.unlink()                  # older format: fetch again
     wanted = [f"{now.date() - dt.timedelta(days=n):%Y%m%d}" for n in range(1, WINDOW_DAYS + 1)]
     todo = [d for d in wanted if not (data / f"day_{d}.json").exists()]
     if not todo:
@@ -234,7 +228,7 @@ def update(data=DATA, overrides=OVERRIDES, now=None, opener=_open, clock=time.mo
             break
         try:
             size = _download(DAY_URL.format(day), zip_path, stop_at, opener, clock)
-            summary = summarise(zip_path, grids)
+            summary = summarise(zip_path)
             _write_json(data / f"day_{day}.json", summary)
             log(f"{day}: {size / 1e6:.1f} MB, {len(summary)} skimmers")
         except (OSError, FinderError, zipfile.BadZipFile) as e:
@@ -246,7 +240,68 @@ def update(data=DATA, overrides=OVERRIDES, now=None, opener=_open, clock=time.mo
             f.unlink()
 
 
+def qrz_grids(username, password, data=DATA, overrides=OVERRIDES, opener=None, log=print):
+    """Look up the operator's QRZ grid for each skimmer that has none. Saves grids only."""
+    from urllib.parse import urlencode
+    from urllib.request import Request, urlopen
+    import xml.etree.ElementTree as ET
+    opener = opener or urlopen
+
+    def ask(**fields):
+        # POST keeps the password out of the URL.
+        req = Request(QRZ_URL, urlencode(fields).encode(), {"User-Agent": "spot-filter/1.0"})
+        try:
+            with opener(req, timeout=10) as r:
+                root = ET.fromstring(r.read(1_000_000))
+        except (OSError, ET.ParseError) as e:
+            raise FinderError(f"QRZ lookup failed: {type(e).__name__}") from None
+        return lambda tag: next((x.text or "" for x in root.iter()
+                                 if x.tag.rsplit("}", 1)[-1] == tag), "")
+
+    days = load_days(data)
+    if not days:
+        raise FinderError("no skimmer data yet; run: spot_filter.py --update")
+    path = data / "qrz_grids.json"
+    saved = _read_json(path) if path.exists() else {}
+    known, _ = load_grids(data, overrides)
+    # A portable call (DF4UE/EA8) is not at its operator's home, so leave it out.
+    todo = sorted(c for c in {c for d in days.values() for c in d} - set(known) - set(saved)
+                  if re.fullmatch(r"[A-Z0-9]*\d[A-Z0-9]*[A-Z](-\d+)?", c))
+    if not todo:
+        log("No skimmers need a QRZ grid")
+        return
+    login = ask(username=username, password=password, agent="spot-filter/1.0")
+    key = login("Key")
+    if not key:
+        raise FinderError(f"QRZ login failed: {login('Error') or 'no session key'}")
+    stop_at = time.monotonic() + UPDATE_BUDGET_S - 10
+    try:
+        for call in todo:
+            if time.monotonic() > stop_at:
+                log("Time limit reached; run --qrz-grid-lookup again")
+                break
+            reply = ask(s=key, callsign=base_call(call))
+            error, grid = reply("Error"), reply("grid").upper()
+            if error and not error.lower().startswith("not found"):
+                raise FinderError(f"QRZ stopped the lookup: {error}")
+            try:
+                latlon(grid)
+            except ValueError:
+                grid = ""
+            saved[call] = grid          # blank = looked up, none listed
+            log(f"{call}: {grid or 'no grid on QRZ'}")
+    finally:
+        _write_json(path, saved)
+
+
 # ---------- selection ----------
+
+def rank(g):
+    """Local skimmers first; within each group uptime (whole percent), spots per day, distance."""
+    up = -1 if g["uptime"] is None else round(g["uptime"] * 100)
+    return g["km"] > LIMIT_KM["local"], -up, -g["spots"], g["km"]
+
+
 
 def _union(masks):
     m = 0
@@ -280,6 +335,7 @@ def find(grid, tier, bands, data=DATA, overrides=OVERRIDES, today=None):
     if not days or not (data / "nodes.json").exists():
         raise FinderError("no skimmer data yet; run: spot_filter.py --update")
     grids, first_seen = load_grids(data, overrides)
+    from_qrz = grids_from_qrz(data, overrides)
     latest = max(days)
     want = {f"{b}m" for b in bands}
     today = today or dt.datetime.now(dt.timezone.utc).date()
@@ -302,26 +358,23 @@ def find(grid, tier, bands, data=DATA, overrides=OVERRIDES, today=None):
         ratio = up / expected if expected else None
         if ratio is not None and ratio < MIN_UPTIME:
             continue
-        hit = total = 0
-        for d in days.values():
-            for band, (a, b) in d.get(call, {}).get("sens", {}).items():
-                if band in want:
-                    hit, total = hit + a, total + b
-        good.append({"call": call, "km": dist, "uptime": ratio,
-                     "sensitivity": hit / total if total else None,
-                     "new": scope is not days})
-    chosen = [g for g in good if g["km"] <= LIMIT_KM[tier]][:MAX_SPOTTERS]
+        spots = sum(n for d in scope.values()
+                    for band, n in d.get(call, {}).get("spots", {}).items() if band in want)
+        good.append({"call": call, "km": dist, "uptime": ratio, "spots": spots / len(scope),
+                     "new": scope is not days, "qrz": call in from_qrz})
+    chosen = sorted((g for g in good if g["km"] <= LIMIT_KM[tier]), key=rank)[:MAX_SPOTTERS]
     info = {"latest": latest, "days": len(days), "age": (today - latest_date).days,
             "limit_km": LIMIT_KM[tier]}
     return chosen, good[0] if good else None, info
 
 
 def table(chosen, info):
-    """Human-readable list, most sensitive first."""
-    pct = lambda v: "  -" if v is None else f"{v:4.0%}"
-    lines = [f"Skimmers within {info['limit_km']} km, {info['days']} day(s) to {info['latest']}, most sensitive first",
-             f"{'Call':<10}{'km':>5}{'Uptime':>8}{'Hears':>7}"]
-    for g in sorted(chosen, key=lambda g: -(g["sensitivity"] or 0)):
-        lines.append(f"{g['call']:<10}{g['km']:>5.0f}{pct(g['uptime']):>8}{pct(g['sensitivity']):>7}"
-                     + ("  new" if g["new"] else ""))
+    """Human-readable list, best first."""
+    lines = [f"Skimmers within {info['limit_km']} km, {info['days']} day(s) to {info['latest']}, "
+             "local first, then by uptime, spots, distance",
+             f"{'Call':<10}{'Uptime':>7}{'Spots/day':>11}{'km':>6}"]
+    for g in chosen:
+        up = "-" if g["uptime"] is None else f"{g['uptime']:.0%}"
+        lines.append(f"{g['call']:<10}{up:>7}{g['spots']:>11,.0f}{g['km']:>6.0f}"
+                     + ("  new" if g["new"] else "") + ("  QRZ grid" if g["qrz"] else ""))
     return "\n".join(lines)
