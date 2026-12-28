@@ -21,7 +21,7 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 @media(max-width:560px){main{padding:30px 18px}h1{font-size:29px}}
 </style></head><body><main>
 <h1>spot_filter: project status</h1>
-<p class="by">27 December 2026, updated 28 December with the cluster tests, saved setup, current UI and the change to <code>--grid</code></p>
+<p class="by">Started 27 December 2026; updated 28 December 2026</p>
 <h2>TL;DR</h2>
 <ul>
 <li><b>Works now:</b> filters for AR-Cluster 6, tested live on NC7J, W4MYA, K3LR, G3FCA-8, EA1DX and DL2ND-8.</li>
@@ -43,7 +43,31 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <li><b>Paste it into the cluster window</b> and press Enter. Look for <code>DX filter set to:</code>, or <code>filter1 accept</code> on DXSpider.</li>
 </ol>
 <p><b>The tool works end to end on AR-Cluster 6 and DXSpider.</b> The new <code>--country</code> option needs a live test. All 111 tests pass.</p>
-<p>An old QRZ password was published in this repository. On 27 December the owner changed it and it was removed from the history.</p>
+
+<h2>Accomplished</h2>
+<ul>
+<li><b>Skimmer choice:</b> fixed rules pick up to 13 active skimmers near any grid square, from a week of RBN data. No AI is involved.</li>
+<li><b>Cluster types:</b> filters for AR-Cluster 6 and DXSpider, both tested live.</li>
+<li><b>Six clusters compared live:</b> the three in each region sent identical spots, and none broke the filter. The busiest run, on 28 December, had 465 spots from all 13 London skimmers.</li>
+<li><b>Setup:</b> <code>--setup</code> asks five questions, gives the distance limits in km and miles, prints a filter, and shows a command that makes the same one again.</li>
+<li><b>Saved grid square:</b> <code>--grid</code> now changes it until you change it again.</li>
+<li><b>Skimmer labels:</b> <code>new</code> no longer appears on established skimmers as the saved data ages.</li>
+<li><b>README:</b> cut from 218 lines to 93. It covers installing, running, examples and a redrawn program flow diagram.</li>
+<li><b>Separate pages:</b> options, hints, clusters and background.</li>
+<li><b>GitHub:</b> published with an MIT license.</li>
+<li><b>Tests:</b> all 111 pass. Some check that the documentation matches the tool.</li>
+</ul>
+
+<h2>Yet to do</h2>
+<ol>
+<li><b>Test the clusters by day and in a contest,</b> when the higher bands are open. The London run began about 37 minutes after sunset.</li>
+<li><b>Test <code>--country</code> live</b> on NC7J and W3LPL.</li>
+<li><b>Test the continent filter</b> (<code>--cont AS</code>) live, ideally in a contest.</li>
+<li><b>Try <code>--setup</code> by hand.</b> The current questions have been tested only with simulated typing.</li>
+<li><b>Follow the README's install and PATH steps</b> on a PC that has never had the tool.</li>
+<li><b>Check the filter on <code>N6YU-8</code></b> if the logging software uses that login. From any NC7J login, <code>show dx options N6YU-8</code> should display it.</li>
+<li><b>Decide whether to move the program flow diagram</b> to just below the README's TL;DR.</li>
+</ol>
 
 <h2>Current UI</h2>
 <p>The tool runs in a terminal. <code>--setup</code> asks five questions, then prints a filter and the command that makes it again. Press Enter to accept a value in brackets. This run accepts the saved answers and types only the bands:</p>
@@ -104,7 +128,7 @@ To see every option: python spot_filter.py --help</code></pre>
 <tr><td>Fill from local skimmers first; within each group rank by uptime, then number of spots, then distance</td><td>Met</td></tr>
 <tr><td>Average several days, so outages and poor propagation do not distort the choice</td><td class="s">Met: 7 days</td></tr>
 <tr><td>If a skimmer lists no grid, use its operator's grid</td><td>Met: <code>--qrz-grid-lookup</code> found 25 of 26 on 27 December</td></tr>
-<tr><td>Need no password for normal use, and never save one</td><td>Met by the tool; an old password was removed from the repository history</td></tr>
+<tr><td>Need no password for normal use, and never save one</td><td class="s">Met</td></tr>
 <tr><td>Print no filter when no skimmer is in range</td><td class="s">Met</td></tr>
 <tr><td>Go online only when asked, and lightly</td><td>Met: <code>--update</code>, <code>--qrz-grid-lookup</code>, and <code>--grid</code> only after you answer yes</td></tr>
 <tr><td>Support the three main cluster types</td><td class="s">AR-Cluster and DXSpider work; CC Cluster dropped, as it cannot do this</td></tr>
@@ -121,7 +145,7 @@ To see every option: python spot_filter.py --help</code></pre>
 <tr><td>CC Cluster filters</td><td>Tested live and not possible by skimmer; dropped</td></tr>
 <tr><td>Tests</td><td>111 of 111 pass (84 for the tool and its documentation, 13 cluster test, 11 research, 3 manuals)</td></tr>
 <tr><td>Cluster manuals</td><td>In <code>manuals/</code> on this PC; Git ignores the copies and keeps the script that fetches them</td></tr>
-<tr><td>GitHub</td><td>Public; old password removed from the history</td></tr>
+<tr><td>GitHub</td><td>Public, with an MIT license</td></tr>
 </table></div>
 
 <h2>What works</h2>
@@ -267,15 +291,7 @@ SH/FILTER</code></pre>
 </table></div>
 <p><b>Use the cluster's own country field, not callsign prefixes.</b> <code>--call-prefix G</code> also lets in Scottish <code>GM</code> stations and misses English <code>M</code> ones. The cluster's country data handles both.</p>
 
-<h2>Yet to accomplish</h2>
-<ol>
-<li><b>Test <code>--country</code> live</b> on NC7J and W3LPL.</li>
-<li><b>Test the clusters by day and in a contest,</b> when the higher bands are open.</li>
-<li><b>Test the continent filter</b> (<code>--cont AS</code>) during a real contest.</li>
-<li><b>Check the filter on <code>N6YU-8</code></b> if the logging software uses that login. From any NC7J login, <code>show dx options N6YU-8</code> should display it.</li>
-</ol>
-<p class="note">Closed by choice: asking GitHub to purge old commits, and further local password cleanup.</p>
-<h3>Known limits</h3>
+<h2>Known limits</h2>
 <ul>
 <li><b>Grid squares are entered by skimmer operators.</b> Of 19 callsigns checked against QRZ, 16 matched exactly; G7NVQ differed by 58 km.</li>
 <li><b>Skimmers with no grid are skipped unless <code>--qrz-grid-lookup</code> places them.</b> It was run on 27 December and placed 25 of 26. UK lists did not change, because none of the newly placed UK-area skimmers was active on 26 December.</li>
