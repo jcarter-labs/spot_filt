@@ -76,7 +76,7 @@ Setup offers NC7J, W4MYA and K3LR in North America, and G3FCA-8, EA1DX and DL2ND
 
 ## Program flow
 
-![Inputs, processing and output: your setup, options and RBN data select skimmers and make a filter for AR-Cluster 6 or DXSpider, which you paste into your logger or terminal](docs/dx-filter-pipeline.svg)
+![Inputs, processing and output: your setup, options and RBN data select skimmers and make a filter for AR-Cluster 6 or DXSpider, which you paste into your logger or terminal](docs/program-flow.svg)
 
 ## If something goes wrong
 
