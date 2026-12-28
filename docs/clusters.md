@@ -49,7 +49,7 @@ The filter comes next, then the command that makes the same one without setup.
 ## Log in
 
 - Connect your logger's cluster window, such as N1MM's, or any telnet program to the address above. Log in with your callsign. The tool never connects or logs in for you.
-- **Use a different login for each program.** AR-Cluster allows one session for each full callsign, so add a suffix, such as `N0CALL-7` for N1MM.
+- **Use a different login for each program.** AR-Cluster allows one session for each full callsign, so add a suffix, such as `N0CALL-7` for N1MM. You can enter that login as your callsign in `--setup`.
 
 ## Save your old filter
 

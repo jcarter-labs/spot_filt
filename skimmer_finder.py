@@ -281,7 +281,7 @@ def qrz_grids(username, password, data=DATA, overrides=OVERRIDES, opener=None, l
 
     days = load_days(data)
     if not days:
-        raise FinderError("no skimmer data yet; run: spot_filter.py --update")
+        raise FinderError("no skimmer data yet; run: python spot_filter.py --update")
     path = data / "qrz_grids.json"
     saved = _read_json(path) if path.exists() else {}
     known, _ = load_grids(data, overrides)
@@ -354,7 +354,7 @@ def find(grid, tier, bands, data=DATA, overrides=OVERRIDES, today=None):
     latlon(grid)
     days = load_days(data)
     if not days or not (data / "nodes.json").exists():
-        raise FinderError("no skimmer data yet; run: spot_filter.py --update")
+        raise FinderError("no skimmer data yet; run: python spot_filter.py --update")
     grids, first_seen = load_grids(data, overrides)
     from_qrz = grids_from_qrz(data, overrides)
     latest = max(days)

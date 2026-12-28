@@ -9,25 +9,28 @@ Skimmers are automatic receivers that report the stations they hear to the Rever
 You need a Windows PC and a DX cluster window, such as the one in N1MM. Type the commands in PowerShell.
 
 1. **Install Python** from [python.org](https://www.python.org/downloads/) and let it add itself to PATH. Only version 3.14 has been tested.
-2. **Get the tool.** Choose **Code > Download ZIP** on GitHub, unzip it, and open PowerShell in the folder that holds `spot_filter.py`. Or, if you use Git:
+2. **Get the tool.** Choose **Code > Download ZIP** on GitHub, unzip it, and open the folder that holds `spot_filter.py` in File Explorer. Type `powershell` in the address bar and press Enter. Or, if you use Git:
    ```
    git clone https://github.com/jcarter-labs/spot_filter.git
    cd spot_filter
    ```
-3. **Download the skimmer data.** The first download is about 57 MB:
+3. **Download the skimmer data.** The first download is about 57 MB. If it says days are left, run it again:
    ```
    python spot_filter.py --update
    ```
-4. **Set it up.** Answer five questions: callsign, grid square (such as `IO91wm`), cluster, skimmers and bands. It prints your filter, then a command that makes the same filter again and copies it:
+4. **Set it up.** Answer five questions: callsign, grid square (such as `IO91wm`), cluster, skimmers and bands. All six clusters offered run AR-Cluster 6. It prints your filter, then a command that makes the same filter again and copies it:
    ```
    python spot_filter.py --setup
    ```
 
+   Using a DXSpider cluster? Add `--cluster dxspider` to this command and to later ones. Pick any cluster in the list and ignore its address. [Which type do I have?](docs/clusters.md#which-software-does-it-run)
+
 > **Before you paste:** the new filter replaces your old one, so [save the old one](docs/clusters.md#save-your-old-filter) if you want it back. On AR-Cluster 6 you will then see only CW skimmer spots: no SSB, no digital, and nothing typed in by people.
 
-5. **Copy, paste and check.** Run the command that setup printed, paste into your cluster window and press Enter. Look for `DX filter set to:` on AR-Cluster 6, or `filter1 accept` on DXSpider.
+5. **Connect.** In your cluster window, connect to the address setup printed (or to your own cluster) and log in with your callsign. [Help with logging in](docs/clusters.md#log-in)
+6. **Copy, paste and check.** Run the command printed under "Next time". It copies the filter without showing it. Paste into your cluster window and press Enter. Look for `DX filter set to:` on AR-Cluster 6, or `filter1 accept` on DXSpider.
 
-**Next time,** one command makes and copies a filter:
+**Next time,** open PowerShell in the same folder. One command makes and copies a filter:
 
 ```
 python spot_filter.py --spotters regional --bands 40,20,15 | Set-Clipboard
@@ -48,7 +51,7 @@ Without `--spotters`, a command uses `local`. The setup questions suggest `regio
 | To do this | Run |
 |---|---|
 | Choose bands | `python spot_filter.py --spotters regional --bands 80,40` |
-| Use only the closest skimmers | `python spot_filter.py --spotters local` |
+| Use only the closest skimmers (may be one or two) | `python spot_filter.py --spotters local` |
 | Operate from another place today | `python spot_filter.py --spotters regional --grid IO91wm` |
 | See only West Virginia stations | `python spot_filter.py --spotters regional --state WV` |
 | Make a filter for a DXSpider cluster | `python spot_filter.py --spotters regional --cluster dxspider` |
@@ -71,7 +74,7 @@ python spot_filter.py --help
 
 ## If something goes wrong
 
-- **No filter printed:** no active skimmer is close enough. Try `--spotters regional`.
+- **No filter printed:** read the `Error:` line. If there is no skimmer data, run `python spot_filter.py --update`. If no skimmer is close enough, try `--spotters regional`.
 - **No spots arrive:** the skimmers may be hearing nothing on those bands. Try more bands, or `regional`.
 - **Asked to download data:** yours is missing or more than 5 days old. Type `y`.
 - **The cluster rejects the filter:** it may run other software. [Check the cluster type](docs/clusters.md#which-software-does-it-run).

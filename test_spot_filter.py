@@ -7,6 +7,7 @@ import io
 import json
 import re
 import shlex
+import shlex
 import tempfile
 import unittest
 import zipfile
@@ -355,6 +356,34 @@ class CommandLine(Tmp):
         out, err = self.run_cli("--setup", typed="W1AW\nCM87vk\n\n\n")[1:]
         self.assertIn("KD7EFG-#", out)
         self.assertIn("--spotters regional --bands 40,20,15 |", err)
+
+    def test_next_command_repeats_the_other_options(self):
+        self.update()
+        with mock.patch.object(f, "data_age", lambda: 1):
+            for args in (("--grid", "IO91wm"), ("--state", "WV,PA"), ("--cont", "AS"), ("--call-prefix", "JA, BY"),
+                         ("--country", "UK"), ("--cluster", "dxspider"),
+                         ("--grid", "IO91wm", "--cluster", "dxspider", "--country", "DL,F")):
+                code, out, err = self.run_cli("--setup", *args, typed="W1AW\nCM87vk\n\n2\n20")
+                self.assertEqual(code, 0, err)
+                command = re.search(r"python spot_filter.py (--spotters.*) \| Set-Clipboard", err).group(1)
+                self.assertEqual(self.run_cli(*shlex.split(command))[1], out, args)
+
+    def test_setup_suggests_the_options_given(self):
+        err = self.run_cli("--setup", "--spotters", "local", "--bands", "80, 40", typed="W1AW\nCM87vk\n\n\n")[2]
+        self.assertIn("Skimmers, 1 or 2 [1]", err)
+        self.assertIn("--spotters local --bands 80,40 |", err)
+
+    def test_setup_rejects_bad_bands_before_asking(self):
+        code, out, err = self.run_cli("--setup", "--bands", "7", typed="W1AW")
+        self.assertEqual((code, out), (1, ""))
+        self.assertNotIn("callsign", err)
+
+    def test_setup_cut_short_does_not_claim_a_filter(self):
+        with mock.patch("builtins.input", side_effect=["W1AW", "CM87vk", "", EOFError]):
+            code, out, err = self.run_cli("--setup", typed="")
+        self.assertEqual((code, out), (0, ""))
+        self.assertIn("Saved. This makes a filter", err)
+        self.assertNotIn("same filter", err)
 
     def test_setup_states_the_limits_that_apply(self):
         self.update()

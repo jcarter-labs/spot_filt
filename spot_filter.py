@@ -162,7 +162,7 @@ def load_settings() -> dict | None:
         s = json.loads(SETTINGS.read_text(encoding="utf-8"))
         return {"call": check_call(s["call"]), "grid": check_grid(s["grid"]), "cluster": check_cluster(s["cluster"])}
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        raise ValueError("your saved setup cannot be read; run: spot_filter.py --setup") from None
+        raise ValueError("your saved setup cannot be read; run: python spot_filter.py --setup") from None
 
 
 def check_spotters(text: str) -> str:
@@ -222,20 +222,22 @@ def tier_limits(built_in: bool) -> dict[str, str]:
     return limits
 
 
-def ask_filter(bands: str, grid: str, built_in: bool) -> tuple[str, str]:
+def ask_filter(tier: str, bands: str, grid: str, built_in: bool) -> tuple[str, str]:
     """After --setup: what the first filter should cover. Not saved."""
     centre = f"{BUILT_IN_CENTRE} (built-in California list)" if built_in else grid
     print(f"Now make a filter. Skimmers to use, by distance from {centre}:", file=sys.stderr)
-    for i, (tier, limit) in enumerate(tier_limits(built_in).items(), 1):
-        print(f"    {i}  {tier:<10}{limit}", file=sys.stderr)
-    tier = ask("Skimmers, 1 or 2", "2", check_spotters)
+    for i, (name, limit) in enumerate(tier_limits(built_in).items(), 1):
+        print(f"    {i}  {name:<10}{limit}", file=sys.stderr)
+    tier = ask("Skimmers, 1 or 2", str(list(SPOTTER_TIERS).index(tier) + 1), check_spotters)
     return tier, ",".join(map(str, ask("Bands in meters", bands, check_bands)))
 
 
-def next_steps(tier: str, bands: str, cluster: str):
+def next_steps(tier: str, bands: str, cluster: str, extra: str = "", made: bool = True):
+    """extra: other filter options given with --setup, which the next command must repeat."""
+    first = "Next time, skip setup. This makes the same filter" if made else "Saved. This makes a filter"
     reply = "DX filter set to:" if cluster == "ar6" else "filter1 accept"
-    print("\nNext time, skip setup. This makes the same filter and copies it, ready to paste:\n"
-          f"    python spot_filter.py --spotters {tier} --bands {bands} | Set-Clipboard\n"
+    print(f"\n{first} and copies it, ready to paste:\n"
+          f"    python spot_filter.py --spotters {tier} --bands {bands}{extra} | Set-Clipboard\n"
           f"Paste it into your cluster window, press Enter, and look for '{reply}'.\n"
           "To see every option: python spot_filter.py --help", file=sys.stderr)
 
@@ -323,7 +325,7 @@ def main():
         help="Comma-separated band list in meters (default: 40,20,15)"
     )
     parser.add_argument(
-        "--spotters", choices=SPOTTER_TIERS.keys(), default="local",
+        "--spotters", choices=SPOTTER_TIERS.keys(),
         help="Which skimmers to use. Default: local. "
              f"By distance from your grid: local is {near['local']}; regional is {near['regional']}. "
              f"With no grid, or a saved grid within {finder.LIMIT_KM['local']} km of {BUILT_IN_CENTRE}, "
@@ -385,6 +387,8 @@ def main():
         if not args.setup:
             print(f"Error: {e}", file=sys.stderr)
             sys.exit(1)
+    if args.setup:      # reject a bad --bands before asking anything
+        args.bands = ",".join(map(str, parse_bands(args.bands)))
     first_run = not (saved or args.grid or args.status or going_online) and sys.stdin.isatty()
     if args.setup or first_run:
         try:
@@ -395,16 +399,21 @@ def main():
                 sys.exit(1)
             # Windows reports the null device as a terminal, so a script can get this far
             print("\nSetup skipped; using the built-in California lists.", file=sys.stderr)
+    extra = "".join(f' {flag} "{value}"' if " " in value else f" {flag} {value}" for flag, value in (
+        ("--grid", args.grid), ("--state", args.state), ("--cont", args.cont),
+        ("--call-prefix", args.call_prefix), ("--country", args.country), ("--cluster", args.cluster)) if value)
     if not args.cluster:
         args.cluster = CLUSTERS[saved["cluster"]][4] if saved else "ar6"
+    suggested = args.spotters or "regional"
+    args.spotters = args.spotters or "local"
     if args.setup:
         try:
             args.spotters, args.bands = ask_filter(
-                args.bands, args.grid or saved["grid"], not args.grid and built_in_covers(saved["grid"]))
+                suggested, args.bands, args.grid or saved["grid"], not args.grid and built_in_covers(saved["grid"]))
             print(file=sys.stderr)
         except EOFError:
             print(file=sys.stderr)
-            next_steps("regional", args.bands, args.cluster)
+            next_steps(suggested, args.bands, args.cluster, extra, made=False)
             return
 
     if args.status:
@@ -476,7 +485,7 @@ def main():
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
     if args.setup:
-        next_steps(args.spotters, args.bands, args.cluster)
+        next_steps(args.spotters, args.bands, args.cluster, extra)
 
 
 if __name__ == "__main__":
