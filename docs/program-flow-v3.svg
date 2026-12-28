@@ -29,7 +29,7 @@
   <text x="448.0" y="71" fill="#004d40" text-anchor="middle" font-weight="bold">Skimmer finder</text>
   <text x="331" y="96" fill="#222222" xml:space="preserve">Active in the newest saved RBN day,</text>
   <text x="331" y="117" fill="#222222" xml:space="preserve">normally the previous day</text>
-  <text x="331" y="138" fill="#222222" xml:space="preserve">Within 100 or about 500 km of your grid</text>
+  <text x="331" y="138" fill="#222222" xml:space="preserve">Within 100 or 1,000 km of your grid</text>
   <text x="331" y="159" fill="#222222" xml:space="preserve">Ranked by uptime, then spots per day</text>
   <text x="331" y="180" fill="#222222" xml:space="preserve">Uses the best 13</text>
   <rect x="318" y="235" width="260" height="105" rx="6" fill="#c8e6c9" stroke="#1b5e20" stroke-width="1.5" />

@@ -2,14 +2,14 @@
 
 ## How skimmers are chosen
 
-- **In range:** within 100 km of your grid square for `local`, or about 500 km (310 mi) for `regional`. Regional allows 5% extra, so a skimmer up to 525 km away counts.
+- **In range:** within 100 km of your grid square for `local`, or 1,000 km (621 mi) for `regional`.
 - **On the air:** a skimmer must have CW spots in the newest saved day of RBN data, normally the previous day if you have just updated. It must also have used one of your `--bands` that week.
 - **Reliable:** a skimmer with uptime below 25% is dropped. Uptime is the hours it spotted, divided by the hours when at least two neighboring skimmers spotted on its bands. Dead bands and missing files do not count against it.
-- **Ranked:** skimmers within 100 km come first, then the rest. Within each group, the order is uptime (to the whole percent), then spots per day, then distance. The first 13 are used.
+- **Ranked:** skimmers within 100 km come first, then the rest. Within each group, the order is uptime (to the whole percent), then spots per day, then distance. The first 13 are used. Distance counts last, so a skimmer 900 km away can take a place from one 200 km away.
 - **Spots per day:** CW spots on your `--bands`, averaged over the saved days.
 - **No match:** no filter is printed. The message names the nearest active skimmer.
 
-The tool lists the chosen skimmers with their uptime, spots per day, distance in km and miles, and whether each is local or regional. If few skimmers are near you, the list is short: it is never filled with distant ones. `new` marks one that joined RBN during the week; it is scored from its first day.
+The tool lists the chosen skimmers with their uptime, spots per day, distance in km and miles, and whether each is local or regional. If few skimmers are near you, the list is short: it is never filled from beyond the limit. `new` marks one that joined RBN during the week; it is scored from its first day.
 
 **No grid set:** the tool uses a short built-in California list, without checking that each skimmer is on the air.
 
@@ -71,7 +71,7 @@ python cluster_test.py --call N0CALL --region EU --bands 80,40
 
 - **It goes online under your callsign,** so use your own, and run it yourself.
 - It restores each server's old filter and never sends a password.
-- `--region NA` uses the built-in California list of 5 skimmers. `--region EU` uses the skimmers near `--grid`, which is London unless you change it, and needs `--update` first.
+- `--region NA` uses the built-in California list of 11 skimmers. `--region EU` uses the skimmers near `--grid`, which is London unless you change it, and needs `--update` first.
 - Logs go to `data/cluster_test/`.
 
 ## Research and decisions

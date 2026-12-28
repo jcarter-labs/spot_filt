@@ -21,13 +21,11 @@ QRZ_URL = "https://xmldata.qrz.com/xml/current/"
 DAY_URL = "https://data.reversebeacon.net/rbn_history/{}.zip"
 
 KM_PER_MILE = 1.609344
-NOMINAL_KM = {"local": 100, "regional": 500}
-ALLOWANCE = {"local": 1, "regional": 1.05}       # "about 500 km" takes in a skimmer just outside it
-LIMIT_KM = {t: round(NOMINAL_KM[t] * ALLOWANCE[t]) for t in NOMINAL_KM}
+LIMIT_KM = {"local": 100, "regional": 1000}
 MAX_SPOTTERS = 13        # longest spotter list vetted on NC7J
 WINDOW_DAYS = 7
 MIN_UPTIME = 0.25        # drop only persistently intermittent nodes
-PEER_KM = 500
+PEER_KM = 500            # neighbors that show a band was open; not a selection limit
 MIN_PEERS = 5            # sparse areas: use the nearest five instead
 STALE_DAYS = 5
 NODE_REFRESH_S = 20 * 3600
@@ -331,10 +329,8 @@ def qrz_grids(username, password, data=DATA, overrides=OVERRIDES, opener=None, l
 # ---------- selection ----------
 
 def reach(tier):
-    """A tier's distance limit as shown to the user, e.g. 'about 500 km (310 mi)'"""
-    km_, exact = NOMINAL_KM[tier], ALLOWANCE[tier] == 1
-    miles = km_ / KM_PER_MILE
-    return f"{km_} km ({miles:.0f} mi)" if exact else f"about {km_} km ({round(miles, -1):.0f} mi)"
+    """A tier's distance limit as shown to the user, e.g. '1,000 km (621 mi)'."""
+    return f"{LIMIT_KM[tier]:,} km ({LIMIT_KM[tier] / KM_PER_MILE:.0f} mi)"
 
 
 def rank(g):

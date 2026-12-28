@@ -8,7 +8,7 @@ Skimmers are automatic receivers that report the stations they hear to the Rever
 
 Works on AR-Cluster 6 nodes such as NC7J and G3FCA-8 and also produces filters compatible with DXSpider.
 
-- **Near you:** picks up to 13 active skimmers within 100 km (`local`) or about 500 km (310 mi) (`regional`) of your grid square.
+- **Near you:** picks up to 13 active skimmers within 100 km (`local`) or 1,000 km (621 mi) (`regional`) of your grid square.
 - **Current:** ranks them by a week of RBN data.
 - **Repeatable:** picks by fixed rules, so the same data and options give the same filter.
 - **Private:** needs no password, and keeps your settings on your PC.
@@ -49,7 +49,7 @@ You need a Windows PC and a DX cluster window, such as the one in N1MM.
 | To do this | Run |
 |---|---|
 | Update live skimmer list | `python spot_filter.py --update` |
-| Use skimmers within about 500 km (310 mi), on two bands | `python spot_filter.py --spotters regional --bands 80,40` |
+| Use skimmers within 1,000 km (621 mi), on two bands | `python spot_filter.py --spotters regional --bands 80,40` |
 | Use only skimmers within 100 km | `python spot_filter.py --spotters local` |
 | Change your grid square, for now and for later sessions | `python spot_filter.py --spotters regional --grid IO91wm` |
 | See only West Virginia stations | `python spot_filter.py --spotters regional --state WV` |
@@ -76,7 +76,7 @@ Setup offers NC7J, W4MYA and K3LR in North America, and G3FCA-8, EA1DX and DL2ND
 
 ## Program flow
 
-![Inputs, processing and output: your setup, options and RBN data select skimmers and make a filter for AR-Cluster 6 or DXSpider, which you paste into your logger or terminal](docs/program-flow-v2.svg)
+![Inputs, processing and output: your setup, options and RBN data select skimmers and make a filter for AR-Cluster 6 or DXSpider, which you paste into your logger or terminal](docs/program-flow-v3.svg)
 
 ## If something goes wrong
 
