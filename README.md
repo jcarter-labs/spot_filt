@@ -39,7 +39,7 @@ You need a Windows PC and a DX cluster window, such as the one in N1MM.
 1. **Update live skimmer list.** Run `python spot_filter.py --update`. The first download is about 57 MB. If it says days are left, run it again.
 2. **Set up.** Run `python spot_filter.py --setup` and answer five questions: callsign, grid square (such as `IO91wm`), cluster, skimmers and bands. It prints your filter, then a command that makes and copies the same filter. For a DXSpider cluster, add `--cluster dxspider` here and to later commands, and pick any cluster in the list.
 3. **Connect** your cluster window to the address setup printed, or to your own cluster, and [log in](docs/clusters.md#log-in) with your callsign.
-4. **Copy and paste.** Read the warning below. Run the command that setup printed under "Next time", paste into your cluster window and press Enter.
+4. **Copy and paste.** Read the warning below. Run the command that setup printed after "Next time", paste into your cluster window and press Enter.
 5. **Check.** Look for `DX filter set to:` on AR-Cluster 6, or `filter1 accept` on DXSpider.
 
 > **Warning:** the new filter replaces your old one, so [save the old one](docs/clusters.md#save-your-old-filter) first if you want it back. On AR-Cluster 6 you will then see only CW skimmer spots: no SSB, no digital, and nothing typed in by people.

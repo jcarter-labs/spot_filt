@@ -101,10 +101,8 @@ Skimmers: built-in California list.
 
 SET DX FILTER Skimmer AND NOT SkimBusted AND Mode=CW AND (Band=80 OR Band=40) AND (Spotter=[W6YX-#,<wbr>AK6RI-1-#,<wbr>N6TV-#,<wbr>N6WAI-1-#,<wbr>K6FOD-#,<wbr>WA7LNW-#,<wbr>ND7K-#,<wbr>K7CO-#,<wbr>NG7M-#,<wbr>N7VVX-#,<wbr>N7TUG-#,<wbr>KD7EFG-#])
 
-Next time, skip setup. This makes the same filter and copies it, ready to paste:
-    python spot_filter.py --spotters regional --bands 80,40 | Set-Clipboard
-Paste it into your cluster window, press Enter, and look for 'DX filter set to:'.
-To see every option: python spot_filter.py --help</code></pre>
+Next time: python spot_filter.py --spotters regional --bands 80,40 | Set-Clipboard
+Paste into your cluster window; look for 'DX filter set to:'. All options: --help</code></pre>
 <ul>
 <li><b>Defaults:</b> each menu's default is a number from that menu.</li>
 <li><b>Typos:</b> a wrong answer gets a short explanation and the question again.</li>

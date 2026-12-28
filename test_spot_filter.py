@@ -5,9 +5,11 @@ import csv
 import datetime as dt
 import io
 import json
+import os
 import re
 import shlex
-import shlex
+import subprocess
+import sys
 import tempfile
 import unittest
 import zipfile
@@ -421,7 +423,7 @@ class CommandLine(Tmp):
         with mock.patch("builtins.input", side_effect=["W1AW", "CM87vk", "", EOFError]):
             code, out, err = self.run_cli("--setup", typed="")
         self.assertEqual((code, out), (0, ""))
-        self.assertIn("Saved. This makes a filter", err)
+        self.assertIn("Setup saved, no filter made. Next time: python spot_filter.py", err)
         self.assertNotIn("same filter", err)
 
     def test_setup_states_the_limits_that_apply(self):
@@ -696,6 +698,88 @@ class CommandLine(Tmp):
             command = re.search(r"python spot_filter.py (--spotters.*) \| Set-Clipboard", err).group(1)
             self.assertNotIn("--grid", command)
             self.assertEqual(self.run_cli(*command.split())[1], out)
+
+
+class FakeConsole(io.StringIO):
+    def isatty(self):
+        return True
+
+    def fileno(self):
+        return 1
+
+
+class Color(Tmp):
+    """Color on a real console only. The console calls are faked, except in the subprocess tests."""
+    run_cli, save = CommandLine.run_cli, CommandLine.save
+
+    def show(self, *args, console=True, vt=True, env=None, typed=None):
+        """Run main() with both streams on a fake Windows console; returns stdout, stderr, modes set."""
+        kernel32 = mock.Mock()
+
+        def get_mode(handle, ref):
+            ref._obj.value = 3
+            return int(console)
+        kernel32.GetConsoleMode.side_effect = get_mode
+        kernel32.SetConsoleMode.return_value = int(vt)
+        clean = {k: v for k, v in os.environ.items() if k not in ("NO_COLOR", "TERM")}
+        with mock.patch.object(io, "StringIO", FakeConsole), \
+                mock.patch.object(spot_filter.sys, "platform", "win32"), \
+                mock.patch.dict(sys.modules, {"msvcrt": mock.Mock(get_osfhandle=lambda fd: fd)}), \
+                mock.patch.object(spot_filter.ctypes, "WinDLL", lambda name: kernel32, create=True), \
+                mock.patch.dict(os.environ, {**clean, **(env or {})}, clear=True):
+            code, out, err = self.run_cli(*args, typed=typed)
+        self.assertEqual(code, 0)
+        modes = [getattr(c.args[1], "value", c.args[1]) for c in kernel32.SetConsoleMode.call_args_list]
+        return out, err, modes
+
+    def test_filter_is_bold_green_on_a_console(self):
+        plain = self.run_cli()[1]
+        out, _, modes = self.show()
+        self.assertEqual(out, f"\x1b[1;32m{plain[:-1]}\x1b[0m\n")
+        self.assertEqual(modes, [7, 3])             # turned on, then put back
+
+    def test_every_dxspider_line_is_colored(self):
+        args = ("--cluster", "dxspider")
+        plain = self.run_cli(*args)[1]
+        self.assertGreater(plain.count("\n"), 1)
+        self.assertEqual(self.show(*args)[0], f"\x1b[1;32m{plain[:-1]}\x1b[0m\n")
+
+    def test_plain_when_color_is_refused_or_impossible(self):
+        plain = self.run_cli()[1]
+        for why in ({"console": False}, {"vt": False}, {"env": {"NO_COLOR": "1"}}, {"env": {"TERM": "dumb"}}):
+            with self.subTest(**why):
+                self.assertEqual(self.show(**why)[0], plain)
+
+    def test_next_steps_are_gray_and_the_command_repeats_the_filter(self):
+        self.save(grid="CM87vk", cluster="NC7J")
+        for cluster, reply in (("ar6", "DX filter set to:"), ("dxspider", "filter1 accept")):
+            with self.subTest(cluster=cluster):
+                out, err, _ = self.show("--setup", "--cluster", cluster, "--country", "DL, F", typed="\n\n\n1\n40,20")
+                steps = err[err.index("\x1b[90m"):]
+                self.assertRegex(steps, r"^\x1b\[90m\nNext time: [^\n]+\n[^\n]+\x1b\[0m\n$")
+                self.assertIn(f"look for '{reply}'", steps)
+                command = re.search(r"python spot_filter.py (--spotters.*) \| Set-Clipboard", steps).group(1)
+                self.assertEqual(self.show(*shlex.split(command))[0], out)
+
+    def test_nothing_but_the_filter_reaches_a_pipe_or_file(self):
+        """A real process. Its settings path is a file that does not exist, so nothing saved is read."""
+        code = "import sys, pathlib, spot_filter as s; s.SETTINGS = pathlib.Path(sys.argv.pop(1)); s.main()"
+        for args in ([], ["--cluster", "dxspider"]):
+            with self.subTest(args=args):
+                r = subprocess.run([sys.executable, "-c", code, str(self.data / "none.json"), *args],
+                                   cwd=Path(__file__).parent, input=b"", capture_output=True)
+                self.assertEqual((r.returncode, r.stderr), (0, b""))
+                self.assertEqual(r.stdout.replace(b"\r\n", b"\n").decode(), self.run_cli(*args)[1])
+                self.assertNotIn(b"\x1b", r.stdout)
+
+    @unittest.skipUnless(sys.platform == "win32", "the Windows null device claims to be a terminal")
+    def test_null_device_is_not_a_console(self):
+        with open("NUL", "w") as nul, mock.patch.dict(os.environ, {"NO_COLOR": "", "TERM": ""}):
+            self.assertTrue(nul.isatty())
+            out = io.StringIO()
+            out.isatty, out.fileno = nul.isatty, nul.fileno
+            spot_filter.print_color("x", "90", out)
+        self.assertEqual(out.getvalue(), "x\n")
 
 
 ROOT = Path(__file__).parent

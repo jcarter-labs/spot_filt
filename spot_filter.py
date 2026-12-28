@@ -1,6 +1,8 @@
 import argparse
+import ctypes
 import getpass
 import json
+import os
 import re
 import sys
 from dataclasses import dataclass
@@ -193,11 +195,42 @@ def saved_type(saved: dict | None) -> str:
     return CLUSTERS[saved["cluster"]][4] if saved and "cluster" in saved else "ar6"
 
 
+BOLD_GREEN, GRAY = "1;32", "90"      # terminal color codes
+
+
 def check_spotters(text: str) -> str:
     tier = {"1": "local", "2": "regional"}.get(text, text.lower())
     if tier not in SPOTTER_TIERS:
         raise ValueError(f"'{text}' is not in the list; type 1 or 2")
     return tier
+
+
+def print_color(text: str, color: str, stream):
+    """Print in color on a real console. Anywhere else (pipe, file, clipboard) print the plain text only."""
+    restore = None
+    try:
+        color_ok = stream.isatty() and not os.environ.get("NO_COLOR") and os.environ.get("TERM") != "dumb"
+        if color_ok and sys.platform == "win32":
+            # isatty() is also True for the null device; only a console has a console mode
+            import msvcrt
+            from ctypes import wintypes
+            kernel32 = ctypes.WinDLL("kernel32")
+            handle = wintypes.HANDLE(msvcrt.get_osfhandle(stream.fileno()))
+            mode = wintypes.DWORD()
+            color_ok = bool(kernel32.GetConsoleMode(handle, ctypes.byref(mode)))
+            wanted = mode.value | 0x0001 | 0x0004   # processed output, virtual terminal processing
+            if color_ok and mode.value != wanted:
+                color_ok = bool(kernel32.SetConsoleMode(handle, wanted))
+                if color_ok:
+                    def restore():
+                        kernel32.SetConsoleMode(handle, mode)
+    except (OSError, ValueError):
+        color_ok = False
+    try:
+        print(f"\x1b[{color}m{text}\x1b[0m" if color_ok else text, file=stream, flush=True)
+    finally:
+        if restore:
+            restore()
 
 
 def ask(question: str, default: str | None, check):
@@ -261,12 +294,10 @@ def ask_filter(tier: str, bands: str, grid: str, built_in: bool) -> tuple[str, s
 
 def next_steps(tier: str, bands: str, cluster: str, extra: str = "", made: bool = True):
     """extra: other filter options given with --setup, which the next command must repeat."""
-    first = "Next time, skip setup. This makes the same filter" if made else "Saved. This makes a filter"
+    first = "Next time" if made else "Setup saved, no filter made. Next time"
     reply = "DX filter set to:" if cluster == "ar6" else "filter1 accept"
-    print(f"\n{first} and copies it, ready to paste:\n"
-          f"    python spot_filter.py --spotters {tier} --bands {bands}{extra} | Set-Clipboard\n"
-          f"Paste it into your cluster window, press Enter, and look for '{reply}'.\n"
-          "To see every option: python spot_filter.py --help", file=sys.stderr)
+    print_color(f"\n{first}: python spot_filter.py --spotters {tier} --bands {bands}{extra} | Set-Clipboard\n"
+                f"Paste into your cluster window; look for '{reply}'. All options: --help", GRAY, sys.stderr)
 
 
 def built_in_covers(grid: str) -> bool:
@@ -526,7 +557,7 @@ def main():
 
     renderer = RENDERERS[args.cluster]
     try:
-        print(renderer(spec), flush=True)
+        print_color(renderer(spec), BOLD_GREEN, sys.stdout)
     except ValueError as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
