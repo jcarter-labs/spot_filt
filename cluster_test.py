@@ -217,11 +217,16 @@ def main():
     p.add_argument("--grid", default="IO91wm", help="grid square for the EU skimmer list (default: IO91wm)")
     p.add_argument("--region", choices=SERVERS, default="NA",
                    help="NA uses the built-in California regional list, EU the skimmers near --grid (default: NA)")
+    p.add_argument("--bands", help="bands to compare, e.g. 80,40 (default: "
+                   + "; ".join(f"{k} {','.join(map(str, v))}" for k, v in BANDS.items()) + ")")
     p.add_argument("--minutes", type=float, default=10, help="length of the comparison (default: 10)")
     args = p.parse_args()
     if not re.fullmatch(r"[A-Za-z0-9/-]{3,12}", args.call):
         p.error("--call must be a callsign")
-    bands, servers = BANDS[args.region], SERVERS[args.region]
+    bands = spot_filter.parse_bands(args.bands) if args.bands else BANDS[args.region]
+    if not set(bands) <= EDGES.keys():
+        p.error(f"--bands can use {', '.join(map(str, EDGES))}")
+    servers = SERVERS[args.region]
     try:
         skimmers = (spot_filter.SPOTTER_TIERS["regional"] if args.region == "NA"
                     else spot_filter.spotters_near(args.grid, "regional", bands))

@@ -94,6 +94,26 @@ class SessionTest(unittest.TestCase):
         self.assertFalse(s.restored)
 
 
+class BandsTest(unittest.TestCase):
+    def run_main(self, bands):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(c, "LOGS", Path(d)), \
+                mock.patch.object(c, "Session") as session, \
+                mock.patch.object(c, "report", return_value=""), mock.patch.object(c, "save_spots"), \
+                mock.patch("sys.stdout"), mock.patch("sys.stderr"), \
+                mock.patch("sys.argv", ["x", "--call", "N6YU", "--bands", bands, "--minutes", "0"]):
+            c.main()
+        return session.call_args.args[3]
+
+    def test_bands_reach_the_filter(self):
+        line = self.run_main("80,40")
+        self.assertIn("(Band=80 OR Band=40)", line)
+        self.assertNotIn("Band=20", line)
+
+    def test_band_we_cannot_check_is_refused(self):
+        with self.assertRaises(SystemExit):
+            self.run_main("30")
+
+
 class AnalyzeTest(unittest.TestCase):
     def fake(self, name, spots, start=0.0, end=120.0):
         return mock.Mock(server=name, spots=spots, started=start, ended=end, completed=True, error=None, restored=True)
