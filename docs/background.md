@@ -5,7 +5,7 @@
 - **In range:** within 100 km of your grid square for `local`, or 1,000 km (621 mi) for `regional`.
 - **On the air:** a skimmer must have CW spots in the newest saved day of RBN data, normally the previous day if you have just updated. It must also have used one of your `--bands` that week.
 - **Reliable:** a skimmer with uptime below 25% is dropped. Uptime is the hours it spotted, divided by the hours when at least two neighboring skimmers spotted on its bands. Dead bands and missing files do not count against it.
-- **Ranked:** skimmers within 100 km come first, then the rest. Within each group, the order is uptime (to the whole percent), then spots per day, then distance. The first 13 are used. Distance counts last, so a skimmer 900 km away can take a place from one 200 km away.
+- **Ranked:** skimmers within 100 km come first, then those within 500 km, then those within 1,000 km. Within each ring, the order is uptime (to the whole percent), then spots per day, then distance. The first 13 are used. Distant skimmers only fill places that nearer ones leave empty.
 - **Spots per day:** CW spots on your `--bands`, averaged over the saved days.
 - **No match:** no filter is printed. The message names the nearest active skimmer.
 

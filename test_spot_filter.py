@@ -162,6 +162,12 @@ class Selection(Tmp):
         with mock.patch.object(f, "MAX_SPOTTERS", 3):
             self.assertEqual(self.calls(tier="regional"), ["G2BB", "G2BB-1", "G1AA"])
 
+    def test_rings_fill_from_the_nearest_outward(self):
+        g = lambda call, up, km: {"call": call, "uptime": up, "spots": 10, "km": km}
+        nodes = [g("far", 1, 501), g("middle", 0.5, 500), g("edge", 0.4, 101), g("local", 0.3, 100), g("last", 0.9, 999)]
+        self.assertEqual([n["call"] for n in sorted(nodes, key=f.rank)], ["local", "middle", "edge", "far", "last"])
+        self.assertEqual(f.rings(), "100, 500, then 1,000 km")
+
     def test_better_far_skimmer_displaces_nearer_one(self):
         self.update(archive({**ALL_ON, "G1AA": range(12)}))
         with mock.patch.object(f, "MAX_SPOTTERS", 2):
@@ -496,7 +502,7 @@ class CommandLine(Tmp):
         self.update()
         limits = ("by distance from {}:\n"
                   "    1  local     up to 13 within 100 km (62 mi)\n"
-                  "    2  regional  up to 13 within 1,000 km (621 mi); those within 100 km come first\n")
+                  "    2  regional  up to 13 within 1,000 km (621 mi), filled from within 100, 500, then 1,000 km\n")
         california, london = limits.format("CM87vk"), limits.format("IO91wm")
         with mock.patch.object(f, "data_age", lambda: 1):
             for args, grid, wanted in (((), "CM87vk", california), ((), "IO91wm", london),
@@ -927,7 +933,7 @@ class Docs(unittest.TestCase):
     def test_pages_and_diagram_give_the_regional_limit(self):
         for name in ("README.md", "docs/options.md", "docs/background.md", "docs/clusters.md"):
             self.assertIn(f.reach("regional"), (ROOT / name).read_text(encoding="utf-8"), name)
-        diagram = (ROOT / "docs" / "program-flow-v3.svg").read_text(encoding="utf-8")
+        diagram = (ROOT / "docs" / "program-flow-v4.svg").read_text(encoding="utf-8")
         self.assertIn(f"Within {f.LIMIT_KM['local']} or {f.LIMIT_KM['regional']:,} km of your grid", diagram)
 
     def test_documented_commands_are_valid(self):

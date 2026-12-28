@@ -26,7 +26,7 @@ Measured from your grid square:
 
 | `local` | `regional` |
 |---|---|
-| up to 13 within 100 km (62 mi) | up to 13 within 1,000 km (621 mi); those within 100 km come first |
+| up to 13 within 100 km (62 mi) | up to 13 within 1,000 km (621 mi), filled from within 100, 500, then 1,000 km |
 
 With no grid set, the tool uses a short built-in California list.
 

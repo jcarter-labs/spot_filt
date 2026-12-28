@@ -78,7 +78,7 @@ Setup offers the three clusters in the region nearer your grid square: NC7J, W4M
 
 ## Program flow
 
-![Inputs, processing and output: your setup, options and RBN data select skimmers and make a filter for AR-Cluster 6 or DXSpider, which you paste into your logger or terminal](docs/program-flow-v3.svg)
+![Inputs, processing and output: your setup, options and RBN data select skimmers and make a filter for AR-Cluster 6 or DXSpider, which you paste into your logger or terminal](docs/program-flow-v4.svg)
 
 ## If something goes wrong
 

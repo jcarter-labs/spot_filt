@@ -22,6 +22,7 @@ DAY_URL = "https://data.reversebeacon.net/rbn_history/{}.zip"
 
 KM_PER_MILE = 1.609344
 LIMIT_KM = {"local": 100, "regional": 1000}
+RINGS_KM = (LIMIT_KM["local"], 500, LIMIT_KM["regional"])     # filled in this order
 MAX_SPOTTERS = 13        # longest spotter list vetted on NC7J
 WINDOW_DAYS = 7
 MIN_UPTIME = 0.25        # drop only persistently intermittent nodes
@@ -333,10 +334,16 @@ def reach(tier):
     return f"{LIMIT_KM[tier]:,} km ({LIMIT_KM[tier] / KM_PER_MILE:.0f} mi)"
 
 
+def rings():
+    """The fill order as shown to the user, e.g. '100, 500, then 1,000 km'"""
+    *first, last = (f"{r:,}" for r in RINGS_KM)
+    return f"{', '.join(first)}, then {last} km"
+
+
 def rank(g):
-    """Local skimmers first; within each group uptime (whole percent), spots per day, distance."""
+    """Nearest ring first; within each ring uptime (whole percent), spots per day, distance."""
     up = -1 if g["uptime"] is None else round(g["uptime"] * 100)
-    return g["km"] > LIMIT_KM["local"], -up, -g["spots"], g["km"]
+    return sum(g["km"] > r for r in RINGS_KM), -up, -g["spots"], g["km"]
 
 
 
@@ -407,7 +414,7 @@ def find(grid, tier, bands, data=DATA, overrides=OVERRIDES, today=None):
 def table(chosen, info):
     """Human-readable list, best first."""
     lines = [f"Skimmers within {info['reach']} of {info['grid']}, {info['days']} day(s) to {info['latest']}, "
-             "local first, then by uptime, spots, distance",
+             f"filled from within {rings()}; each by uptime, spots, distance",
              f"{'Call':<10}{'Uptime':>7}{'Spots/day':>11}{'km':>6}{'mi':>6}  Range"]
     for g in chosen:
         up = "-" if g["uptime"] is None else f"{g['uptime']:.0%}"

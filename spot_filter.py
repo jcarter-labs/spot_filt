@@ -270,7 +270,7 @@ def setup(old: dict | None) -> dict:
 def tier_limits() -> dict[str, str]:
     """How many skimmers each tier uses, and how far away they can be."""
     limits = {t: f"up to {finder.MAX_SPOTTERS} within {finder.reach(t)}" for t in SPOTTER_TIERS}
-    limits["regional"] += f"; those within {finder.LIMIT_KM['local']} km come first"
+    limits["regional"] += f", filled from within {finder.rings()}"
     return limits
 
 
