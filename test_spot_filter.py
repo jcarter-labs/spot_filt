@@ -1,10 +1,12 @@
 """Offline tests: python -m unittest test_spot_filter"""
+import argparse
 import contextlib
 import csv
 import datetime as dt
 import io
 import json
 import re
+import shlex
 import tempfile
 import unittest
 import zipfile
@@ -435,12 +437,6 @@ class CommandLine(Tmp):
             self.assertEqual(len(set(calls)), len(calls))
         self.assertLess(set(spot_filter.SPOTTER_TIERS["local"]), set(spot_filter.SPOTTER_TIERS["regional"]))
 
-    def test_readme_lists_every_option(self):
-        flags = set(re.findall(r"--[a-z][a-z-]+", self.run_cli("--help")[1]))
-        readme = (Path(__file__).parent / "README.md").read_text(encoding="utf-8")
-        table = set(re.findall(r"--[a-z][a-z-]+", readme[readme.index("### Options"):readme.index("## How skimmers are chosen")]))
-        self.assertEqual(flags, table)
-
     def test_dxspider(self):
         code, out, err = self.run_cli("--cluster", "dxspider", "--spotters", "regional", "--call-prefix", "g,m")
         self.assertEqual((code, err), (0, ""))
@@ -531,6 +527,85 @@ class CommandLine(Tmp):
         for grid in ("nowhere", "IO91wm"):          # bad grid, then no data
             code, out, err = self.run_cli("--grid", grid)
             self.assertEqual((code, out, err.count("\n")), (1, "", 1))
+
+
+ROOT = Path(__file__).parent
+DOCS = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
+FLAG = r"--[a-z][a-z-]+"
+
+
+class Parsed(Exception):
+    """Carries the parsed options out of main() before it does anything with them."""
+
+
+def parse_only(argv):
+    real = argparse.ArgumentParser.parse_args
+
+    def stop(self, *a, **k):
+        raise Parsed(real(self, *a, **k))
+    with mock.patch.object(argparse.ArgumentParser, "parse_args", stop), \
+            mock.patch("sys.argv", ["spot_filter.py", *argv]):
+        spot_filter.main()
+
+
+def help_flags():
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.suppress(SystemExit):
+        parse_only(["--help"])
+    return set(re.findall(FLAG, out.getvalue()))
+
+
+def anchors(path):
+    """Link targets GitHub makes from a page's headings"""
+    heads = re.findall(r"^#+ (.+)$", path.read_text(encoding="utf-8"), re.M)
+    return {re.sub(r"[^\w\- ]", "", h.lower()).strip().replace(" ", "-") for h in heads}
+
+
+class Docs(unittest.TestCase):
+    """README.md and docs/*.md against the real option parser. Runs no command and opens no link."""
+
+    def test_readme_syntax_lists_every_option(self):
+        text = (ROOT / "README.md").read_text(encoding="utf-8")
+        block = text.split("## All options", 1)[1].split("```")[1]
+        self.assertEqual(help_flags(), set(re.findall(FLAG, block)))
+
+    def test_options_table_has_a_row_for_every_option(self):
+        text = (ROOT / "docs" / "options.md").read_text(encoding="utf-8")
+        self.assertEqual(help_flags(), set(re.findall(rf"^\| `(?:-h, )?({FLAG})`", text, re.M)))
+
+    def test_documented_commands_are_valid(self):
+        count = 0
+        for path in DOCS:
+            # "[" leaves out the syntax summary, which is not a command
+            for cmd in re.findall(r"python spot_filter\.py([^\n`|\[]*)(?=[\n`|])", path.read_text(encoding="utf-8")):
+                count += 1
+                with self.subTest(file=path.name, cmd=cmd), contextlib.redirect_stdout(io.StringIO()):
+                    try:
+                        parse_only(shlex.split(cmd))
+                    except SystemExit as e:
+                        self.assertEqual(e.code, 0)
+                    except Parsed as p:
+                        args = p.args[0]
+                        spot_filter.check_bands(args.bands)
+                        if args.grid:
+                            spot_filter.check_grid(args.grid)
+                        if args.country:
+                            spot_filter.parse_countries(args.country)
+                        if args.cont:
+                            self.assertIn(args.cont, spot_filter.VALID_CONTINENTS)
+        self.assertGreater(count, 10)
+
+    def test_relative_links_resolve(self):
+        for path in DOCS:
+            for link in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf-8")):
+                if link.startswith(("http://", "https://")):
+                    continue
+                name, _, anchor = link.partition("#")
+                target = path.parent / name if name else path
+                with self.subTest(file=path.name, link=link):
+                    self.assertTrue(target.exists(), "missing file")
+                    if anchor:
+                        self.assertIn(anchor, anchors(target))
 
 
 if __name__ == "__main__":

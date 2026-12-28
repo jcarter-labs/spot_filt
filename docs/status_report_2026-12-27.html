@@ -41,7 +41,7 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <pre><code>python spot_filter.py --spotters regional --bands 40,20,15,10 | Set-Clipboard</code></pre></li>
 <li><b>Paste it into the cluster window</b> and press Enter. Look for <code>DX filter set to:</code>, or <code>filter1 accept</code> on DXSpider.</li>
 </ol>
-<p><b>The tool works end to end on AR-Cluster 6 and DXSpider.</b> The new <code>--country</code> option needs a live test. All 94 tests pass.</p>
+<p><b>The tool works end to end on AR-Cluster 6 and DXSpider.</b> The new <code>--country</code> option needs a live test. All 93 tests pass.</p>
 <p>An old QRZ password was published in this repository. On 27 December the owner changed it and it was removed from the history.</p>
 
 <h2>Current UI</h2>
@@ -118,44 +118,14 @@ To see every option: python spot_filter.py --help</code></pre>
 <tr><td>DXSpider filters</td><td>Working; tested live on W3LPL</td></tr>
 <tr><td>Country filter (<code>--country</code>)</td><td class="open">Built; needs a live test</td></tr>
 <tr><td>CC Cluster filters</td><td>Tested live and not possible by skimmer; dropped</td></tr>
-<tr><td>Tests</td><td>94 of 94 pass (63 for the tool, 13 cluster test, 11 research, 4 QRZ skill, 3 manuals)</td></tr>
+<tr><td>Tests</td><td>93 of 93 pass (66 for the tool and its documentation, 13 cluster test, 11 research, 3 manuals)</td></tr>
 <tr><td>Cluster manuals</td><td>In <code>manuals/</code> on this PC; Git ignores the copies and keeps the script that fetches them</td></tr>
 <tr><td>GitHub</td><td>Public; old password removed from the history</td></tr>
 </table></div>
 
 <h2>What works</h2>
-<h3>Command syntax</h3>
-<pre><code>python spot_filter.py [--bands LIST] [--spotters {local,regional}] [--grid GRID]
-                      [--state LIST | --cont CODE | --call-prefix LIST | --country LIST]
-                      [--cluster {ar6,dxspider}]
-python spot_filter.py --setup
-python spot_filter.py --update
-python spot_filter.py --qrz-grid-lookup
-python spot_filter.py --status
-python spot_filter.py --help</code></pre>
-<div class="scroll"><table>
-<tr><th>Option</th><th>Value</th><th>Default</th><th>What it does</th></tr>
-<tr><td class="s"><code>-h, --help</code></td><td></td><td></td><td>Show the built-in help, then exit.</td></tr>
-<tr><td class="s"><code>--bands</code></td><td>LIST</td><td><code>40,20,15</code></td><td>Bands in metres, comma-separated. Valid: 160, 80, 60, 40, 30, 20, 17, 15, 12, 10, 6.</td></tr>
-<tr><td class="s"><code>--spotters</code></td><td>local or regional</td><td><code>local</code></td><td>Which skimmers to use. Near San Francisco Bay, or with no grid: the built-in California lists, 4 skimmers within 80 km (50 mi) or 12 within about 1,600 km (1,000 mi) of <code>CM87vk</code>. Otherwise: skimmers within 100 km or 400 km of you, 13 at most.</td></tr>
-<tr><td class="s"><code>--grid</code></td><td>GRID</td><td>saved grid</td><td>Your 4- or 6-character grid square, such as <code>IO91</code> or <code>IO91wm</code>. Uses saved data, so run <code>--update</code> first.</td></tr>
-<tr><td class="s"><code>--state</code></td><td>LIST</td><td></td><td>Only spots of stations in these US states or Canadian provinces, such as <code>WV</code> or <code>BC,AB,ON</code>.</td></tr>
-<tr><td class="s"><code>--cont</code></td><td>CODE</td><td></td><td>Only spots of stations on one continent: AF, AN, AS, EU, NA, OC or SA.</td></tr>
-<tr><td class="s"><code>--call-prefix</code></td><td>LIST</td><td></td><td>Only spots of callsigns starting with these prefixes, such as <code>JA</code> or <code>G,M,F</code>.</td></tr>
-<tr><td class="s"><code>--country</code></td><td>LIST</td><td></td><td>Only spots of stations in these countries, by country prefix, such as <code>DL</code> or <code>GM,F</code>. <code>UK</code> means all UK nations, Isle of Man, Jersey and Guernsey. New; not yet tested live.</td></tr>
-<tr><td class="s"><code>--cluster</code></td><td>ar6 or dxspider</td><td>your saved cluster's type, or <code>ar6</code></td><td>Cluster software: AR-Cluster 6, or DXSpider.</td></tr>
-<tr><td class="s"><code>--setup</code></td><td></td><td></td><td>Set or change your saved callsign, grid square and cluster, then choose skimmers and bands and get a filter. The first run asks for the first three by itself.</td></tr>
-<tr><td class="s"><code>--update</code></td><td></td><td></td><td>Go online: download the RBN node list and any missing daily files from the last 7 days, then exit.</td></tr>
-<tr><td class="s"><code>--status</code></td><td></td><td></td><td>List every option with its current and allowed values, and the age of the saved data, then exit.</td></tr>
-<tr><td class="s"><code>--qrz-grid-lookup</code></td><td></td><td></td><td>Go online: look up the operator's QRZ grid for skimmers that list none, then exit. Asks for your own QRZ login and never saves it.</td></tr>
-</table></div>
-<ul>
-<li>Every option is optional. With none, you get the <code>local</code> list on 40, 20 and 15 m.</li>
-<li>Use only one of <code>--state</code>, <code>--cont</code>, <code>--call-prefix</code> and <code>--country</code>.</li>
-<li>Write lists with commas and no spaces.</li>
-<li><code>--update</code> and <code>--qrz-grid-lookup</code> print no filter. Use both together to run the update first; filter options are ignored.</li>
-<li>In PowerShell, add <code>| Set-Clipboard</code> to copy the filter.</li>
-</ul>
+<h3>Command options</h3>
+<p>Every option, with its values and default, is in <a href="https://github.com/jcarter-labs/spot_filter/blob/master/docs/options.md">docs/options.md</a>. A test checks that every option is listed there.</p>
 <h3>Examples</h3>
 <pre><code>python spot_filter.py --bands 40,20,15,10 --spotters regional
 python spot_filter.py --grid IO91wm --spotters regional | Set-Clipboard</code></pre>
