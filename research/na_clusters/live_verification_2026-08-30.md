@@ -53,12 +53,9 @@ connection but sends *nothing* — not even a login prompt — on both its
 listed ports, even after a CRLF nudge; (2) DXHeat.com's structured
 data shows VE7CC's **last received spot was 2026-06-12** (11 weeks
 before this report) and its **last sent spot was 2025-09-24** (nearly a
-year stale); (3) a groups.io authenticated fetch (with a
-script built this session — see below) retrieved a
-first-hand, dated report: KE8G, N1MMLoggerPlus message #102247, August
-2026: *"I get nothing at all from VE7CC, my usual cluster... Most of
-the connection attempts just sit there and do nothing."* — an exact
-independent match for the live silent-connection result; (4) multiple
+year stale); (3) one first-hand user report from August 2026, in a
+contest-logging user group, describes the same symptom: connections to
+VE7CC open but return nothing, matching the live result; (4) multiple
 other relevant groups.io thread titles were found via search this
 session ("VE7CC-1 DOWN?", "VE7CC-1 Cluster down?", "Almost no spots
 from VE7CC"), consistent with a wider, ongoing community-noticed
@@ -66,21 +63,19 @@ problem. An open TCP port with no application-layer response is
 consistent with a dead or hung backend process behind a still-running
 listener/load balancer, not a healthy node.
 
-**W3LPL's 0-spot result now has independent, dated confirmation of the
-cause, not just a plausible hypothesis.** Tim Shoppa (N3QE),
-N1MMLoggerPlus message #102385, 2026-08-10: *"W3LPL cluster software
-recently had a major overhaul and if you had previously turned on
-skimmer spots they may have gotten turned off. Log into it and do a
-SET/SKIMMER."* — posted in reply to another user who'd independently
-reported near-zero spots on W3LPL for a week. This confirms the
-skimmer-off-by-default explanation with a real date and cause (a
-recent software overhaul), not just the banner text's general
-disclaimer.
+**W3LPL's 0-spot result now has independent support for the cause, not
+just a plausible hypothesis.** A second August 2026 report, from a
+different user, says a recent overhaul of W3LPL's cluster software may
+have switched skimmer spots off for users who had them on, and that
+`SET/SKIMMER` turns them back on. It answered another user who had seen
+almost no spots from W3LPL for a week. This is one user's account, not a
+statement from the node's operator, but it gives a date and a cause that
+fit the banner text.
 
-The same KE8G message also reports "no luck" connecting to K3LR and
-W3LPL, but frames this as starting right after an N1MM+ client
-upgrade on their end — read as a likely client-side issue for those
-two, not independent corroboration of an outage. K3LR's own DXHeat
+The VE7CC report also mentions failed connections to K3LR and W3LPL, but
+says they began after a logging-software upgrade on the user's own
+computer — read as a likely client-side issue for those two, not
+independent corroboration of an outage. K3LR's own DXHeat
 data (last received spot 2026-08-07) doesn't support it being down, so
 this session treats that part of the report as noise, not signal.
 
@@ -96,9 +91,8 @@ without testing from a second network.
   fetch returns HTTP 402 Payment Required (confirmed on four thread
   URLs before this was worked around). A fetch script was
   built (login via email/password, session-cookie-based) and
-  successfully retrieved authenticated content from N1MMLoggerPlus —
-  see messages #102385 and #102247 cited above. It only works for
-  groups the account is actually a member of (N1MMLoggerPlus, RBN-OPS);
+  successfully retrieved the two user reports summarised above. It
+  only works for groups the account is actually a member of (N1MMLoggerPlus, RBN-OPS);
   CC-User (where several VE7CC-specific threads live) was explicitly
   out of scope per the account holder's instruction.
 - The "VE7CC-1 DOWN?" and "Almost no spots from VE7CC" thread titles
