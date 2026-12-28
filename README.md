@@ -93,4 +93,5 @@ Setup offers the three clusters in the region nearer your grid square: NC7J, W4M
 - [Clusters](docs/clusters.md): addresses, logging in, saving and checking a filter
 - [Background](docs/background.md): how skimmers are chosen, passwords, files, tests and research
 - [Design Notes](docs/design-notes.md): design choices, live test results and what is left to do
+- [UK skimmer method](docs/uk_skimmer_method_report.md): the research behind the way skimmers are chosen
 - [Report a problem](https://github.com/jcarter-labs/spot_filter/issues) · [MIT license](LICENSE)

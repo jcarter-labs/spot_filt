@@ -78,7 +78,8 @@ python tests/cluster_test.py --call N0CALL --region EU --bands 80,40
 
 ## Research and decisions
 
-- [Design Notes](design-notes.md): design choices, live test results and what is left to do.
-- [UK skimmer method](../research/uk_skimmers/uk_skimmer_method_report.html): why this method was chosen. Download it and open it in a browser. The same folder holds the grid evidence and the tools that test the RBN archive.
+- [Design Notes](design-notes.md): design choices, live test results and what is left to do. Also as [HTML](design-notes.html).
+- [UK skimmer method](uk_skimmer_method_report.md): why this method was chosen. Also as [HTML](uk_skimmer_method_report.html). The [research folder](../research/uk_skimmers) holds the grid evidence and the tools that test the RBN archive.
+- **HTML versions:** GitHub shows these as code. Download one and open it in a browser. Change both versions together; a test checks that their words and links match.
 - [Filter decision record](../adr/nc7j_filter_adr.md): how the AR-Cluster 6 filter language was worked out: field names, grouping rules and tested filters. It includes standing filters for general CW contests (ADR-8) and All Asia DX CW (ADR-10).
 - [North America clusters](../research/na_clusters/cluster_research_methodology.md): methodology. The same folder has the [ranking](../research/na_clusters/na_cluster_ranking_2026-08.md), live checks, [NC7J spotter groups](../research/na_clusters/nc7j_spotter_groups.md) and [RBN reference sites](../research/na_clusters/rbn_reference_sites.md).

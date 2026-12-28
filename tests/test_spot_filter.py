@@ -3,6 +3,7 @@ import argparse
 import contextlib
 import csv
 import datetime as dt
+import html
 import io
 import json
 import os
@@ -959,6 +960,23 @@ class Docs(unittest.TestCase):
                         if args.cont:
                             self.assertIn(args.cont, spot_filter.VALID_CONTINENTS)
         self.assertGreater(count, 10)
+
+    def test_markdown_and_html_versions_match(self):
+        """The same words and links in both, whatever the order: side notes in HTML are footnotes in Markdown."""
+        blob = "https://github.com/jcarter-labs/spot_filter/blob/master/"
+        pages = sorted((ROOT / "docs").glob("*.html"))
+        self.assertEqual([p.stem for p in pages], ["design-notes", "uk_skimmer_method_report"])
+        for page in pages:
+            web = re.sub(r"<svg.*?</svg>", "", page.read_text(encoding="utf-8").split("<main>")[1], flags=re.S)
+            text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", page.with_suffix(".md").read_text(encoding="utf-8"))
+            links = [u if u.startswith("http") else blob + (u[3:] if u.startswith("../") else "docs/" + u)
+                     for u in re.findall(r"\]\(([^)]+)\)", text)]
+            text = re.sub(r"\]\([^)]+\)|\[\^\d+\]|^\d+\. |<[^>]+>", " ", text, flags=re.M)
+            words = re.findall(r"\w+", html.unescape(re.sub(r"<[^>]+>", " ", web)))
+            with self.subTest(page=page.name):
+                self.assertGreater(len(words), 300)
+                self.assertEqual(sorted(words), sorted(re.findall(r"\w+", text)))
+                self.assertEqual(sorted(re.findall(r'href="([^"]+)"', web)), sorted(links))
 
     def test_relative_links_resolve(self):
         for path in DOCS:

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>spot_filter Design Notes</title>
+<style>
+:root{color-scheme:light dark;--bg:#fffff8;--ink:#161613;--mut:#66665e;--hair:#d9d8cc;--acc:#a3240f}
+@media(prefers-color-scheme:dark){:root{--bg:#171714;--ink:#e6e4d8;--mut:#a09e92;--hair:#3b3a34;--acc:#ee8a70}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif}
+main{max-width:860px;margin:0 auto;padding:52px 32px 80px}
+h1{font-weight:400;font-size:36px;line-height:1.15;margin:0 0 6px}
+h2{font-weight:400;font-style:italic;font-size:25px;margin:44px 0 8px}
+h3{font-weight:400;font-style:italic;font-size:19px;margin:26px 0 4px}
+a{color:inherit;text-decoration-color:var(--mut);text-underline-offset:2px}
+p{margin:8px 0;max-width:680px}.by,.note{color:var(--mut);font-size:15px}
+ul,ol{padding-left:22px;margin:8px 0;max-width:700px}li{margin:7px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15.5px;line-height:1.4;margin:12px 0;border-top:1px solid;border-bottom:1px solid}
+th{font-weight:400;font-style:italic;text-align:left;border-bottom:1px solid var(--hair)}
+th,td{padding:6px 16px 6px 0;vertical-align:top}
+.n{text-align:right;font-variant-numeric:tabular-nums}.s{white-space:nowrap}.open{color:var(--acc)}
+code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px solid var(--hair);padding:4px 0 4px 14px;margin:10px 0}pre.wrap{white-space:pre-wrap;overflow-wrap:break-word}
+@media(max-width:560px){main{padding:30px 18px}h1{font-size:29px}}
+</style></head><body><main>
+<h1>spot_filter Design Notes</h1>
+<p class="by">Updated 28 December 2026. To install and run the tool, see the <a href="https://github.com/jcarter-labs/spot_filter/blob/master/README.md">README</a>.</p>
+<h2>Goal</h2>
+<p>Show only DX cluster spots heard by skimmers near the operator, so the spots reflect what that station might hear. The choice of skimmers must be repeatable and must not depend on AI.</p>
+<h2>Design choices</h2>
+<div class="scroll"><table>
+<tr><th>Choice</th><th>Why</th></tr>
+<tr><td>Fixed ranking rules, no AI</td><td>The same data and options give the same filter.</td></tr>
+<tr><td>A week of RBN data</td><td>One outage or a day of poor propagation does not distort the choice.</td></tr>
+<tr><td>13 skimmers at most</td><td>The longest list tested on NC7J.</td></tr>
+<tr><td>Filled in rings: 100, 500, then 1,000 km</td><td>Ranking by uptime alone let skimmers 900 km away push out ones under 300 km.</td></tr>
+<tr><td>No filter when no skimmer is in range</td><td>An empty list would look like a dead cluster.</td></tr>
+<tr><td>Prints text and never connects</td><td>You stay in control of your login and your old filter.</td></tr>
+<tr><td>Goes online only when you ask or agree</td><td>Normal use needs no network or password.</td></tr>
+<tr><td>CW skimmer spots only</td><td>They are automatic, and RBN records which skimmer heard what.</td></tr>
+</table></div>
+<h2>How skimmers are chosen</h2>
+<ol>
+<li>Keep those in range that have CW spots in the newest saved day and used the chosen bands that week.</li>
+<li>Drop any with uptime below 25%. Hours when the neighbors were silent too do not count.</li>
+<li>Fill the 13 places from the nearest ring outward. Within a ring, rank by uptime, then spots per day, then distance.</li>
+</ol>
+<p><a href="https://github.com/jcarter-labs/spot_filter/blob/master/docs/background.md#how-skimmers-are-chosen">Full rules</a></p>
+<h2>Coverage in the UK</h2>
+<p>Skimmers chosen on 40, 20 and 15 m from data for 20–26 December:</p>
+<div class="scroll"><table>
+<tr><th>Near</th><th>Local, 100 km</th><th>Regional, 1,000 km</th><th>Regional over 500 km away</th></tr>
+<tr><td>London</td><td>8</td><td>13</td><td>0</td></tr>
+<tr><td>Newcastle</td><td>0</td><td>13</td><td>0</td></tr>
+<tr><td>Plymouth</td><td>0</td><td>13</td><td>0</td></tr>
+<tr><td>Inverness</td><td>3</td><td>13</td><td>7</td></tr>
+<tr><td>Belfast</td><td>1</td><td>13</td><td>0</td></tr>
+</table></div>
+<h2>Live tests</h2>
+<p>These used the skimmer lists of the time, before the range became 1,000 km. No spot broke the filter in any of them.</p>
+<div class="scroll"><table>
+<tr><th>Clusters</th><th>When (UTC)</th><th>Filter</th><th>Skimmer spots</th></tr>
+<tr><td>NC7J</td><td>27 Dec, 1950–2014</td><td>London</td><td>313</td></tr>
+<tr><td>NC7J</td><td>27 Dec, 2243–2301</td><td>Western US</td><td>535</td></tr>
+<tr><td>W3LPL (DXSpider)</td><td>27 Dec, 2242–2302</td><td>Western US</td><td>109</td></tr>
+<tr><td>G3FCA-8, EA1DX, DL2ND-8</td><td>28 Dec, 0045–0055</td><td>London</td><td>24, the same on all three</td></tr>
+<tr><td>NC7J, W4MYA, K3LR</td><td>28 Dec, 0135–0145</td><td>Western US</td><td>45, the same on all three</td></tr>
+<tr><td>G3FCA-8, EA1DX, DL2ND-8</td><td>28 Dec, 1634–1644</td><td>London</td><td>465, the same on all three</td></tr>
+</table></div>
+<ul>
+<li><b>Speed:</b> in the last run, 90% of spots reached all three clusters within 0.34 seconds of each other.</li>
+<li><b>AR-Cluster 6 shows more stations than DXSpider.</b> Over the same 19 minutes, NC7J showed 136 and W3LPL 68. <a href="https://github.com/jcarter-labs/spot_filter/blob/master/docs/clusters.md#differences-between-cluster-types">Other differences</a></li>
+</ul>
+<h2>Country filter</h2>
+<p><code>--country</code> uses the cluster's own country data. <code>--call-prefix G</code> would let in Scottish <code>GM</code> stations and miss English <code>M</code> ones. English regions cannot be filtered, because callsigns do not show them.</p>
+<h2>Known limits</h2>
+<ul>
+<li><b>Skimmer operators enter their own grid squares.</b> Of 19 checked against QRZ, 16 matched; one was 58 km off.</li>
+<li><b>Where skimmers are few, regional reaches far,</b> as in Inverness.</li>
+<li><b>A quiet cluster can look like a broken filter.</b> If no listed skimmer hears anything, nothing arrives.</li>
+</ul>
+<h2>Yet to do</h2>
+<ol>
+<li>Test the clusters by day and in a contest.</li>
+<li>Test <code>--country</code> and <code>--cont</code> live.</li>
+<li>Test the 1,000 km lists live, including callsigns with a slash, such as <code>K2PO/7</code>.</li>
+<li>Follow the README's install steps on a PC that has never had the tool.</li>
+</ol>
+</main></body></html>
