@@ -210,7 +210,8 @@ def main():
     p.add_argument("--call", required=True, help="your callsign, used to log in")
     p.add_argument("--grid", default="IO91wm", help="grid square for the EU skimmer list (default: IO91wm)")
     p.add_argument("--region", choices=SERVERS, default="NA",
-                   help="NA uses the built-in California regional list, EU the skimmers near --grid (default: NA)")
+                   help="NA uses the built-in California list, "
+                        "EU the skimmers near --grid (default: NA)")
     p.add_argument("--bands", help="bands to compare, e.g. 80,40 (default: "
                    + "; ".join(f"{k} {','.join(map(str, v))}" for k, v in BANDS.items()) + ")")
     p.add_argument("--minutes", type=float, default=10, help="length of the comparison (default: 10)")

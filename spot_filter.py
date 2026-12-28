@@ -10,18 +10,16 @@ from pathlib import Path
 
 import skimmer_finder as finder
 
+# Used only when no grid square is set, near CM87vk in California
 SPOTTER_TIERS = {
     "local": [
         "W6YX-#", "AK6RI-1-#", "N6TV-#", "N6WAI-1-#",
     ],
     "regional": [
         "W6YX-#", "AK6RI-1-#", "N6TV-#", "N6WAI-1-#",
-        "K6FOD-#", "WA7LNW-#", "ND7K-#", "K7CO-#", "NG7M-#",
-        "N7VVX-#", "N7TUG-#", "KD7EFG-#",
+        "K6FOD-#",
     ],
 }
-BUILT_IN_CENTRE = "CM87vk"
-BUILT_IN_REACH = {"local": "80 km (50 mi)", "regional": "about 1,600 km (1,000 mi)"}
 
 # name: (region, place, host, port, renderer). All six tested live 27-28 December 2026.
 CLUSTERS = {
@@ -271,22 +269,17 @@ def setup(old: dict | None) -> dict:
     return new
 
 
-def tier_limits(built_in: bool) -> dict[str, str]:
+def tier_limits() -> dict[str, str]:
     """How many skimmers each tier uses, and how far away they can be."""
-    if built_in:
-        limits = {t: f"{len(calls)} within {BUILT_IN_REACH[t]}" for t, calls in SPOTTER_TIERS.items()}
-    else:
-        limits = {t: f"up to {finder.MAX_SPOTTERS} within {km} km ({km / 1.609344:.0f} mi)"
-                  for t, km in finder.LIMIT_KM.items()}
-        limits["regional"] += f"; those within {finder.LIMIT_KM['local']} km come first"
+    limits = {t: f"up to {finder.MAX_SPOTTERS} within {finder.reach(t)}" for t in SPOTTER_TIERS}
+    limits["regional"] += f"; those within {finder.NOMINAL_KM['local']} km come first"
     return limits
 
 
-def ask_filter(tier: str, bands: str, grid: str, built_in: bool) -> tuple[str, str]:
+def ask_filter(tier: str, bands: str, grid: str) -> tuple[str, str]:
     """After --setup: what the first filter should cover. Not saved."""
-    centre = f"{BUILT_IN_CENTRE} (built-in California list)" if built_in else grid
-    print(f"Now make a filter. Skimmers to use, by distance from {centre}:", file=sys.stderr)
-    for i, (name, limit) in enumerate(tier_limits(built_in).items(), 1):
+    print(f"Now make a filter. Skimmers to use, by distance from {grid}:", file=sys.stderr)
+    for i, (name, limit) in enumerate(tier_limits().items(), 1):
         print(f"    {i}  {name:<10}{limit}", file=sys.stderr)
     tier = ask("Skimmers, 1 or 2", str(list(SPOTTER_TIERS).index(tier) + 1), check_spotters)
     return tier, ",".join(map(str, ask("Bands in meters", bands, check_bands)))
@@ -300,18 +293,13 @@ def next_steps(tier: str, bands: str, cluster: str, extra: str = "", made: bool 
                 f"Paste into your cluster window; look for '{reply}'. All options: --help", GRAY, sys.stderr)
 
 
-def built_in_covers(grid: str) -> bool:
-    """The built-in lists reach further than the finder does, so use them for a grid near their centre."""
-    return finder.km(grid, BUILT_IN_CENTRE) <= finder.LIMIT_KM["local"]
-
-
 def spotters_near(grid: str, tier: str, bands: list[int]) -> list[str]:
     """Active skimmers near a grid. Table and warnings go to stderr so stdout stays pasteable."""
     chosen, nearest, info = finder.find(grid, tier, bands)
     if info["age"] > finder.STALE_DAYS:
         print(f"Warning: skimmer data is {info['age']} days old; run --update.", file=sys.stderr)
     if not chosen:
-        msg = f"no active skimmers within {info['limit_km']} km of {grid} on those bands"
+        msg = f"no active skimmers within {info['reach']} of {grid} on those bands"
         if nearest:
             msg += f"; nearest is {nearest['call']} at {nearest['km']:.0f} km"
             if tier == "local" and nearest["km"] <= finder.LIMIT_KM["regional"]:
@@ -342,7 +330,7 @@ def status(args, saved) -> str:
         same = saved and saved["grid"] == args.grid
         grid = f"{args.grid} ({'saved' if same else 'not saved'})"
     else:
-        grid = f"{saved['grid']} (saved)" if saved else "not set (California lists)"
+        grid = f"{saved['grid']} (saved)" if saved else "not set (built-in California list)"
     rows = [
         ("Option", "Value now", "Accepts"),
         ("--bands", args.bands, ",".join(map(str, sorted(VALID_BANDS, reverse=True)))),
@@ -370,7 +358,7 @@ def status(args, saved) -> str:
 
 
 def main():
-    near, listed = tier_limits(False), tier_limits(True)
+    near = tier_limits()
     parser = argparse.ArgumentParser(
         description="Generate a DX cluster filter command string for N1MM paste.",
         epilog="Examples:\n"
@@ -395,9 +383,7 @@ def main():
         "--spotters", choices=SPOTTER_TIERS.keys(),
         help="Which skimmers to use. Default: local. "
              f"By distance from your grid: local is {near['local']}; regional is {near['regional']}. "
-             f"With no grid, or a grid within {finder.LIMIT_KM['local']} km of {BUILT_IN_CENTRE}, "
-             f"the built-in California lists, by distance from {BUILT_IN_CENTRE}: "
-             f"local is {listed['local']}; regional is {listed['regional']}"
+             "With no grid set, a short built-in California list"
     )
     parser.add_argument(
         "--grid",
@@ -472,7 +458,7 @@ def main():
                 print("\nError: setup not finished; run --setup in your own terminal window", file=sys.stderr)
                 sys.exit(1)
             # Windows reports the null device as a terminal, so a script can get this far
-            print("\nSetup skipped; using the built-in California lists.", file=sys.stderr)
+            print("\nSetup skipped; using the built-in California list.", file=sys.stderr)
     extra = "".join(f' {flag} "{value}"' if " " in value else f" {flag} {value}" for flag, value in (
         ("--state", args.state), ("--cont", args.cont),
         ("--call-prefix", args.call_prefix), ("--country", args.country), ("--cluster", args.cluster)) if value)
@@ -482,8 +468,7 @@ def main():
     args.spotters = args.spotters or "local"
     if args.setup:
         try:
-            args.spotters, args.bands = ask_filter(
-                suggested, args.bands, saved["grid"], built_in_covers(saved["grid"]))
+            args.spotters, args.bands = ask_filter(suggested, args.bands, saved["grid"])
             print(file=sys.stderr)
         except EOFError:
             print(file=sys.stderr)
@@ -526,22 +511,17 @@ def main():
 
     if args.grid:
         saved = save_grid(args.grid, saved)
-    grid = None
     if saved:
         cluster = TYPE_NAMES[args.cluster]
         if "cluster" in saved and saved_type(saved) == args.cluster:
             cluster = f"{saved['cluster']} ({cluster})"
         who = f"{saved['call']}, " if "call" in saved else ""
         print(f"Using {who}{saved['grid']}, {cluster}. Change with --setup.", file=sys.stderr)
-        if built_in_covers(saved["grid"]):
-            print("Skimmers: built-in California list.\n", file=sys.stderr)
-        else:
-            grid = saved["grid"]
     spotters = SPOTTER_TIERS[args.spotters]
-    if grid:
+    if saved:
         try:
             offer_update()
-            spotters = spotters_near(grid, args.spotters, bands)
+            spotters = spotters_near(saved["grid"], args.spotters, bands)
         except (finder.FinderError, ValueError) as e:
             print(f"Error: {e}", file=sys.stderr)
             sys.exit(1)

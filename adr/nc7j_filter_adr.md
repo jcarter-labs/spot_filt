@@ -155,6 +155,7 @@ SET DX MODE FILTER
 ```
 
 - **Invoke:** `spot_filter --bands 40,20,15,10 --spotters regional --state BC,AB,SK,MB,ON,QC,NB,NS,PE,NL,YT,NT,NU`
+- **Note, 2026-12-28:** `--spotters regional` now means within about 500 km (310 mi) of your grid, so this command no longer gives the 13 skimmers above.
 - **Script change:** `--state` now accepts comma-separated values; single value renders `State=X`, multiple renders `State=[X,Y,...]`. `FilterSpec.state` changed from `str | None` to `list[str] | None`.
 - **Semantic risk:** Same open question as ADR-7 — cluster's internal state-to-callsign mapping is assumed authoritative but unvalidated for Canadian provinces. Territorial prefixes (VY1/VY0 for YT/NU, VE8 for NT) are less common; confirm a live spot from each territory before relying on those entries operationally.
 
