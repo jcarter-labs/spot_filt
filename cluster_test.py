@@ -19,14 +19,8 @@ import skimmer_finder as finder
 import spot_filter
 
 # The first server in each region is the one the others are compared with
-SERVERS = {
-    "NA": {"NC7J": ("dxc.nc7j.com", 7373),
-           "W4MYA": ("dxc.w4mya.us", 7373),
-           "K3LR": ("dx.k3lr.com", 23)},
-    "EU": {"G3FCA-8": ("arc6.ddns.net", 7373),
-           "EA1DX": ("ea1dx.lynxdxg.com", 7373),
-           "DL2ND-8": ("194.36.145.88", 7373)},
-}
+SERVERS = {region: {name: (host, port) for name, (reg, _, host, port, kind) in spot_filter.CLUSTERS.items()
+                    if reg == region and kind == "ar6"} for region in spot_filter.REGIONS}
 BANDS = {"NA": [40, 20, 15, 10], "EU": [160, 80, 40, 20, 15, 10]}
 EDGES = {160: (1800, 2000), 80: (3500, 4000), 40: (7000, 7300), 20: (14000, 14350),
          15: (21000, 21450), 10: (28000, 29700)}

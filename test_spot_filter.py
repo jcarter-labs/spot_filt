@@ -2,6 +2,7 @@
 import contextlib
 import datetime as dt
 import io
+import json
 import re
 import tempfile
 import unittest
@@ -297,6 +298,7 @@ class CommandLine(Tmp):
         code = 0
         with mock.patch("sys.argv", ["spot_filter.py", *args]), \
                 mock.patch("sys.stdin", self.stdin), \
+                mock.patch.object(spot_filter, "SETTINGS", self.data.parent / "settings.json"), \
                 mock.patch.object(f, "find", lambda g, t, b: self.find(g, t, b)), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             try:
@@ -308,10 +310,85 @@ class CommandLine(Tmp):
     def test_existing_output_unchanged(self):
         pre = "SET DX FILTER Skimmer AND NOT SkimBusted AND Mode=CW AND "
         self.assertEqual(self.run_cli(), (0, pre + "(Band=40 OR Band=20 OR Band=15) AND "
-                         "(Spotter=[W6YX-#,AK6RI-1-#,N6TV-#])\n", ""))
+                         "(Spotter=[W6YX-#,AK6RI-1-#,N6TV-#,N6WAI-1-#])\n", ""))
         self.assertEqual(self.run_cli("--bands", "20", "--spotters", "regional", "--cont", "as")[1],
-                         pre + "Cont=AS AND (Band=20) AND (Spotter=[W6YX-#,AK6RI-1-#,N6TV-#,K6FOD-#,WA7LNW-#,"
-                         "ND7K-#,K7CO-#,NG7M-#,N7VVX-#,N7TUG-#,KD7EFG-#,KW7MM-#,KW7MM-2-#])\n")
+                         pre + "Cont=AS AND (Band=20) AND (Spotter=[W6YX-#,AK6RI-1-#,N6TV-#,N6WAI-1-#,K6FOD-#,WA7LNW-#,"
+                         "ND7K-#,K7CO-#,NG7M-#,N7VVX-#,N7TUG-#,KD7EFG-#])\n")
+
+    def save(self, call="N0CALL", grid="IO91wm", cluster="G3FCA-8"):
+        (self.data.parent / "settings.json").write_text(
+            json.dumps({"call": call, "grid": grid, "cluster": cluster}))
+
+    def test_first_run_asks_saves_and_prints_filter(self):
+        self.update()
+        with mock.patch.object(f, "data_age", lambda: 1):
+            code, out, err = self.run_cli("--bands", "20", typed="n0call\nio91WM\n")
+            self.assertEqual(code, 0)
+            self.assertTrue(out.startswith("SET DX FILTER"))     # questions never reach the clipboard
+            self.assertEqual(out.count("\n"), 1)
+            self.assertIn("telnet arc6.ddns.net 7373, then log in as N0CALL", err)   # Europe suggested
+            code, again, err = self.run_cli("--bands", "20", typed="")
+        self.assertEqual(again, out)
+        self.assertNotIn("Your callsign", err)
+        self.assertIn("Using N0CALL, IO91wm, G3FCA-8 (AR-Cluster 6)", err)
+
+    def test_setup_repeats_bad_answers_and_exits(self):
+        code, out, err = self.run_cli("--setup", typed="nope\nW1AW\nZZ99\nFN31\n9\nk3lr")
+        self.assertEqual((code, out), (0, ""))
+        for text in ("not a callsign", "not a valid grid", "not in the list", "[NC7J]", "telnet dx.k3lr.com 23"):
+            self.assertIn(text, err)
+
+    def test_setup_enter_keeps_saved_values(self):
+        self.save(cluster="EA1DX")
+        self.run_cli("--setup", typed="\n\n")
+        self.assertRegex(self.run_cli("--status")[1], "Saved setup: N0CALL, IO91wm, EA1DX")
+
+    def test_no_questions_without_a_terminal_or_when_grid_given(self):
+        self.update()
+        self.assertEqual(self.run_cli()[2], "")
+        with mock.patch.object(f, "data_age", lambda: 1):
+            self.assertNotIn("callsign", self.run_cli("--grid", "IO91wm", "--bands", "20", typed="")[2])
+
+    def test_unfinished_setup_saves_nothing(self):
+        code, out, err = self.run_cli("--setup", typed="W1AW")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("not finished", err)
+        self.assertFalse((self.data.parent / "settings.json").exists())
+
+    def test_first_run_with_no_answers_still_prints_a_filter(self):
+        self.stdin = None
+        with mock.patch("builtins.input", side_effect=EOFError):
+            code, out, err = self.run_cli(typed="")
+        self.assertEqual(code, 0)
+        self.assertIn("W6YX-#", out)
+        self.assertIn("Setup skipped", err)
+
+    def test_damaged_settings(self):
+        for text in ("{", "[]", '{"call": "W1AW"}', '{"call": 5, "grid": "IO91", "cluster": "NC7J"}'):
+            (self.data.parent / "settings.json").write_text(text)
+            code, out, err = self.run_cli()
+            self.assertEqual((code, out, err.count("\n")), (1, "", 1), text)
+            self.assertIn("--setup", err)
+        self.assertEqual(self.run_cli("--setup", typed="W1AW\nFN31\n")[0], 0)
+
+    def test_saved_grid_near_built_in_centre_uses_built_in_list(self):
+        self.save(grid="CM87vk", cluster="NC7J")
+        out, err = self.run_cli("--spotters", "regional")[1:]
+        self.assertIn("KD7EFG-#", out)
+        self.assertIn("built-in California list", err)
+
+    def test_flags_beat_saved_setup(self):
+        self.update()
+        self.save(grid="CM87vk", cluster="NC7J")
+        out, err = self.run_cli("--grid", "IO91wm", "--bands", "20", "--cluster", "dxspider")[1:]
+        self.assertIn("by G1AA,G2BB", out)
+        self.assertIn("Using N0CALL, IO91wm, DXSpider.", err)
+
+    def test_built_in_lists_fit(self):
+        for calls in spot_filter.SPOTTER_TIERS.values():
+            self.assertLessEqual(len(set(calls)), f.MAX_SPOTTERS)
+            self.assertEqual(len(set(calls)), len(calls))
+        self.assertLess(set(spot_filter.SPOTTER_TIERS["local"]), set(spot_filter.SPOTTER_TIERS["regional"]))
 
     def test_readme_lists_every_option(self):
         flags = set(re.findall(r"--[a-z][a-z-]+", self.run_cli("--help")[1]))
@@ -324,7 +401,7 @@ class CommandLine(Tmp):
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(out.splitlines(), [
             "clear/rbn all",
-            "accept/rbn 1 on 40m,20m,15m and by W6YX,AK6RI,N6TV,K6FOD,WA7LNW,ND7K,K7CO,NG7M,N7VVX,N7TUG,KD7EFG,KW7MM"
+            "accept/rbn 1 on 40m,20m,15m and by W6YX,AK6RI,N6TV,N6WAI,K6FOD,WA7LNW,ND7K,K7CO,NG7M,N7VVX,N7TUG,KD7EFG"
             " and call G,M",
             "set/skimmer cw", "show/filter"])
         self.assertIn("and call_state BC,AB\n", self.run_cli("--cluster", "dxspider", "--state", "bc,ab")[1])

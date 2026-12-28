@@ -1,18 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" font-family="Segoe UI, Arial, sans-serif" font-size="13" role="img" aria-label="Flow: your options and saved skimmer data feed a filter spec, a renderer writes it for AR-Cluster 6 or DXSpider, and you paste the result">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" font-family="Segoe UI, Arial, sans-serif" font-size="13" role="img" aria-label="Flow: your saved setup, options and saved skimmer data feed a filter spec, a renderer writes it for AR-Cluster 6 or DXSpider, and you paste the result">
   <defs><marker id="arrow" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#444" /></marker></defs>
   <rect width="960" height="560" rx="8" fill="#f8f9fa" stroke="#ddd" />
   <text x="145" y="30" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">INPUTS</text>
   <text x="475" y="30" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">PROCESSING</text>
   <text x="800" y="30" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">OUTPUT</text>
   <rect x="20" y="50" width="250" height="215" rx="6" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.5" />
-  <text x="145" y="72" text-anchor="middle" font-weight="bold" fill="#1565c0">Your options</text>
-  <text x="34" y="96" xml:space="preserve" font-family="Consolas, monospace" font-size="12" fill="#333">--grid      IO91wm</text>
-  <text x="34" y="116" xml:space="preserve" font-family="Consolas, monospace" font-size="12" fill="#333">--spotters  regional</text>
-  <text x="34" y="136" xml:space="preserve" font-family="Consolas, monospace" font-size="12" fill="#333">--bands     40,20,15,10</text>
-  <text x="34" y="156" xml:space="preserve" font-family="Consolas, monospace" font-size="12" fill="#333">--cluster   ar6 | dxspider</text>
-  <text x="34" y="176" xml:space="preserve" font-family="Consolas, monospace" font-size="12" fill="#333">and at most one of:</text>
-  <text x="34" y="196" xml:space="preserve" font-family="Consolas, monospace" font-size="12" fill="#333">  --country  --cont</text>
-  <text x="34" y="216" xml:space="preserve" font-family="Consolas, monospace" font-size="12" fill="#333">  --state    --call-prefix</text>
+  <text x="145" y="72" text-anchor="middle" font-weight="bold" fill="#1565c0">Saved setup and your options</text>
+  <text x="34" y="96" xml:space="preserve" font-family="Consolas, monospace" font-size="12" fill="#333">--setup     call, grid, cluster</text>
+  <text x="34" y="116" xml:space="preserve" font-family="Consolas, monospace" font-size="12" fill="#333">--grid      IO91wm</text>
+  <text x="34" y="136" xml:space="preserve" font-family="Consolas, monospace" font-size="12" fill="#333">--spotters  regional</text>
+  <text x="34" y="156" xml:space="preserve" font-family="Consolas, monospace" font-size="12" fill="#333">--bands     40,20,15,10</text>
+  <text x="34" y="176" xml:space="preserve" font-family="Consolas, monospace" font-size="12" fill="#333">--cluster   ar6 | dxspider</text>
+  <text x="34" y="196" xml:space="preserve" font-family="Consolas, monospace" font-size="12" fill="#333">and at most one of:</text>
+  <text x="34" y="216" xml:space="preserve" font-family="Consolas, monospace" font-size="12" fill="#333">  --country  --cont</text>
+  <text x="34" y="236" xml:space="preserve" font-family="Consolas, monospace" font-size="12" fill="#333">  --state    --call-prefix</text>
   <rect x="20" y="300" width="250" height="100" rx="6" fill="#ede7f6" stroke="#5e35b1" stroke-width="1.5" />
   <text x="145" y="322" text-anchor="middle" font-weight="bold" fill="#5e35b1">Online, only when you ask</text>
   <text x="34" y="346" xml:space="preserve" font-family="Consolas, monospace" font-size="12" fill="#333">--update            RBN</text>
@@ -24,10 +25,10 @@
   <text x="34" y="521" xml:space="preserve" font-family="Consolas, monospace" font-size="12" fill="#333">SkimBusted  off (ar6)</text>
   <rect x="350" y="50" width="250" height="125" rx="6" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5" />
   <text x="475" y="72" text-anchor="middle" font-weight="bold" fill="#00695c">Skimmer finder</text>
-  <text x="364" y="96" xml:space="preserve" font-size="12" fill="#333">Active skimmers near --grid</text>
+  <text x="364" y="96" xml:space="preserve" font-size="12" fill="#333">Active skimmers near your grid</text>
   <text x="364" y="116" xml:space="preserve" font-size="12" fill="#333">Local first, then uptime, spots/day</text>
   <text x="364" y="136" xml:space="preserve" font-size="12" fill="#333">13 at most</text>
-  <text x="364" y="156" xml:space="preserve" font-size="12" fill="#333">No --grid: built-in western US list</text>
+  <text x="364" y="156" xml:space="preserve" font-size="12" fill="#333">Near SF Bay: built-in California list</text>
   <rect x="350" y="215" width="250" height="105" rx="6" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.5" />
   <text x="475" y="237" text-anchor="middle" font-weight="bold" fill="#2e7d32">Filter spec</text>
   <text x="364" y="261" xml:space="preserve" font-size="12" fill="#333">Bands, skimmers, mode</text>

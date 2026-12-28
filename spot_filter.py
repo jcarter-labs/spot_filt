@@ -1,21 +1,37 @@
 import argparse
 import getpass
+import json
 import re
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 import skimmer_finder as finder
 
 SPOTTER_TIERS = {
     "local": [
-        "W6YX-#", "AK6RI-1-#", "N6TV-#",
+        "W6YX-#", "AK6RI-1-#", "N6TV-#", "N6WAI-1-#",
     ],
     "regional": [
-        "W6YX-#", "AK6RI-1-#", "N6TV-#",
+        "W6YX-#", "AK6RI-1-#", "N6TV-#", "N6WAI-1-#",
         "K6FOD-#", "WA7LNW-#", "ND7K-#", "K7CO-#", "NG7M-#",
-        "N7VVX-#", "N7TUG-#", "KD7EFG-#", "KW7MM-#", "KW7MM-2-#",
+        "N7VVX-#", "N7TUG-#", "KD7EFG-#",
     ],
 }
+BUILT_IN_CENTRE = "CM87vk"
+
+# name: (region, place, host, port, renderer). All six tested live 27-28 December 2026.
+CLUSTERS = {
+    "NC7J": ("NA", "Utah", "dxc.nc7j.com", 7373, "ar6"),
+    "W4MYA": ("NA", "Virginia", "dxc.w4mya.us", 7373, "ar6"),
+    "K3LR": ("NA", "Pennsylvania", "dx.k3lr.com", 23, "ar6"),
+    "G3FCA-8": ("EU", "London", "arc6.ddns.net", 7373, "ar6"),
+    "EA1DX": ("EU", "Spain", "ea1dx.lynxdxg.com", 7373, "ar6"),
+    "DL2ND-8": ("EU", "Germany", "194.36.145.88", 7373, "ar6"),
+}
+REGIONS = {"NA": "North America", "EU": "Europe"}
+TYPE_NAMES = {"ar6": "AR-Cluster 6", "dxspider": "DXSpider"}
+SETTINGS = Path(__file__).resolve().parent / "data" / "settings.json"
 
 VALID_BANDS = {160, 80, 60, 40, 30, 20, 17, 15, 12, 10, 6}
 
@@ -109,6 +125,81 @@ def parse_countries(text: str) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def check_call(text: str) -> str:
+    call = text.strip().upper()
+    if not re.fullmatch(r"(?=.*\d)(?=.*[A-Z])[A-Z0-9/]{3,12}(-\d{1,2})?", call):
+        raise ValueError(f"'{text}' is not a callsign (use e.g. W1AW or W1AW-7)")
+    return call
+
+
+def check_grid(text: str) -> str:
+    finder.latlon(text)
+    g = text.strip()
+    return g[:4].upper() + g[4:].lower()
+
+
+def check_cluster(text: str) -> str:
+    """A cluster name, or its number in the menu"""
+    names = list(CLUSTERS)
+    if text.isdecimal() and 1 <= int(text) <= len(names):
+        return names[int(text) - 1]
+    if text.upper() in CLUSTERS:
+        return text.upper()
+    raise ValueError(f"'{text}' is not in the list; type a number from 1 to {len(names)}")
+
+
+def load_settings() -> dict | None:
+    if not SETTINGS.exists():
+        return None
+    try:
+        s = json.loads(SETTINGS.read_text(encoding="utf-8"))
+        return {"call": check_call(s["call"]), "grid": check_grid(s["grid"]), "cluster": check_cluster(s["cluster"])}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        raise ValueError("your saved setup cannot be read; run: spot_filter.py --setup") from None
+
+
+def ask(question: str, default: str | None, check) -> str:
+    """Repeat until the answer is valid. stderr only: stdout may be the clipboard."""
+    while True:
+        hint = f" [{default}]" if default else ""
+        print(f"{question}{hint}: ", end="", file=sys.stderr, flush=True)
+        try:
+            return check(input().strip() or default or "")
+        except ValueError as e:
+            print(f"  {e}", file=sys.stderr)
+
+
+def setup(old: dict | None) -> dict:
+    """Ask for callsign, grid and cluster, and save them on this PC. Enter keeps the value shown."""
+    def say(text=""):
+        print(text, file=sys.stderr)
+    old = old or {}
+    say("Setup: three questions, saved on this PC. Press Enter to accept a value in [brackets].")
+    new = {"call": ask("Your callsign", old.get("call"), check_call),
+           "grid": ask("Operating grid square, e.g. IO91wm", old.get("grid"), check_grid)}
+    say("\nCluster to use:")
+    region = None
+    for i, (name, (reg, place, host, port, kind)) in enumerate(CLUSTERS.items(), 1):
+        if reg != region:
+            region = reg
+            say(f"  {REGIONS[reg]}")
+        say(f"    {i}  {name:<9}{place:<14}{TYPE_NAMES[kind]}")
+    # Suggest the first cluster on the operator's side of the Atlantic
+    near = "NA" if finder.latlon(new["grid"])[1] < -30 else "EU"
+    suggested = next(n for n, c in CLUSTERS.items() if c[0] == near)
+    new["cluster"] = ask("Number or name", old.get("cluster") or suggested, check_cluster)
+    SETTINGS.parent.mkdir(exist_ok=True)
+    SETTINGS.write_text(json.dumps(new, indent=1), encoding="utf-8")
+    _, _, host, port, _ = CLUSTERS[new["cluster"]]
+    say(f"\nSaved. To connect: telnet {host} {port}, then log in as {new['call']}.\n")
+    return new
+
+
+def built_in_covers(grid: str) -> bool:
+    """The built-in lists reach further than --grid does, so use them for a saved grid near their centre."""
+    return finder.km(grid, BUILT_IN_CENTRE) <= finder.LIMIT_KM["local"]
+
+
 def spotters_near(grid: str, tier: str, bands: list[int]) -> list[str]:
     """Active skimmers near a grid. Table and warnings go to stderr so stdout stays pasteable."""
     chosen, nearest, info = finder.find(grid, tier, bands)
@@ -140,25 +231,28 @@ def offer_update():
         finder.update(log=lambda m: print(m, file=sys.stderr))
 
 
-def status(args) -> str:
+def status(args, saved) -> str:
     """Every option with its value on this command line and what it accepts."""
+    grid = args.grid or (f"{saved['grid']} (saved)" if saved else "not set (California lists)")
     rows = [
         ("Option", "Value now", "Accepts"),
         ("--bands", args.bands, ",".join(map(str, sorted(VALID_BANDS, reverse=True)))),
         ("--spotters", args.spotters, ", ".join(SPOTTER_TIERS)),
-        ("--grid", args.grid or "not set (California lists)", "4 or 6 characters, e.g. IO91 or IO91wm"),
+        ("--grid", grid, "4 or 6 characters, e.g. IO91 or IO91wm"),
         ("--state", args.state or "not set", "US states, Canadian provinces, e.g. WV or BC,AB"),
         ("--cont", args.cont or "not set", ", ".join(sorted(VALID_CONTINENTS))),
         ("--call-prefix", args.call_prefix or "not set", "callsign starts, e.g. JA or G,M"),
         ("--country", args.country or "not set", "country prefixes, e.g. DL or GM,F; UK for all UK nations"),
         ("--cluster", args.cluster, ", ".join(RENDERERS)),
+        ("--setup", "action", "no value"),
         ("--update", "action", "no value"),
         ("--qrz-grid-lookup", "action", "no value"),
         ("--status", "action", "no value"),
     ]
     w = [max(len(r[c]) for r in rows) + 2 for c in (0, 1)]
     lines = [f"{a:<{w[0]}}{b:<{w[1]}}{c}" for a, b, c in rows]
-    return "\n".join(lines + ["", f"Saved data: {finder.data_status()}"])
+    mine = f"{saved['call']}, {saved['grid']}, {saved['cluster']}" if saved else "none; run --setup"
+    return "\n".join(lines + ["", f"Saved setup: {mine}", f"Saved data: {finder.data_status()}"])
 
 
 def main():
@@ -173,6 +267,7 @@ def main():
                "  spot_filter.py --call-prefix G,M,F,PA,ON\n"
                "  spot_filter.py --bands 40,20,17,15,12,10 --spotters regional --call-prefix JA,BY\n"
                "  spot_filter.py --country UK\n"
+               "  spot_filter.py --setup\n"
                "  spot_filter.py --update\n"
                "  spot_filter.py --grid IO91wm --spotters regional",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -188,7 +283,12 @@ def main():
     )
     parser.add_argument(
         "--grid",
-        help="Your grid square (e.g. IO91wm): choose active skimmers near you, using saved data"
+        help="Your grid square (e.g. IO91wm): choose active skimmers near you, using saved data. "
+             "Overrides the grid saved by --setup"
+    )
+    parser.add_argument(
+        "--setup", action="store_true",
+        help="Set or change your saved callsign, grid square and cluster, then exit"
     )
     parser.add_argument(
         "--update", action="store_true",
@@ -200,8 +300,8 @@ def main():
              "Asks for your own QRZ login and never saves it"
     )
     parser.add_argument(
-        "--cluster", choices=RENDERERS.keys(), default="ar6",
-        help="Cluster type: ar6 or dxspider. Default: ar6"
+        "--cluster", choices=RENDERERS.keys(),
+        help="Cluster type: ar6 or dxspider. Default: the type of your saved cluster, or ar6"
     )
     parser.add_argument(
         "--status", action="store_true",
@@ -228,11 +328,34 @@ def main():
 
     args = parser.parse_args()
 
+    going_online = args.update or args.qrz_grid_lookup
+    saved = None
+    try:
+        saved = None if going_online else load_settings()
+    except ValueError as e:
+        if not args.setup:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(1)
+    first_run = not (saved or args.grid or args.status or going_online) and sys.stdin.isatty()
+    if args.setup or first_run:
+        try:
+            saved = setup(saved)
+        except EOFError:
+            if args.setup:
+                print("\nError: setup not finished; run --setup in your own terminal window", file=sys.stderr)
+                sys.exit(1)
+            # Windows reports the null device as a terminal, so a script can get this far
+            print("\nSetup skipped; using the built-in California lists.", file=sys.stderr)
+        if args.setup:
+            return
+    if not args.cluster:
+        args.cluster = CLUSTERS[saved["cluster"]][4] if saved else "ar6"
+
     if args.status:
-        print(status(args))
+        print(status(args, saved))
         return
 
-    if args.update or args.qrz_grid_lookup:
+    if going_online:
         try:
             if args.update:
                 finder.update()
@@ -262,11 +385,21 @@ def main():
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
 
+    if saved:
+        same = CLUSTERS[saved["cluster"]][4] == args.cluster
+        where = f"{saved['cluster']} ({TYPE_NAMES[args.cluster]})" if same else TYPE_NAMES[args.cluster]
+        print(f"Using {saved['call']}, {args.grid or saved['grid']}, {where}. Change with --setup.", file=sys.stderr)
+    grid = args.grid
+    if saved and not grid:
+        if built_in_covers(saved["grid"]):
+            print("Skimmers: built-in California list.\n", file=sys.stderr)
+        else:
+            grid = saved["grid"]
     spotters = SPOTTER_TIERS[args.spotters]
-    if args.grid:
+    if grid:
         try:
             offer_update()
-            spotters = spotters_near(args.grid, args.spotters, bands)
+            spotters = spotters_near(grid, args.spotters, bands)
         except (finder.FinderError, ValueError) as e:
             print(f"Error: {e}", file=sys.stderr)
             sys.exit(1)
