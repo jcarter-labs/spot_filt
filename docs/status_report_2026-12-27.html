@@ -21,11 +21,12 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 @media(max-width:560px){main{padding:30px 18px}h1{font-size:29px}}
 </style></head><body><main>
 <h1>spot_filter: project status</h1>
-<p class="by">27 December 2026, updated 28 December with the cluster tests, saved setup and current UI</p>
+<p class="by">27 December 2026, updated 28 December with the cluster tests, saved setup, current UI and the change to <code>--grid</code></p>
 <h2>TL;DR</h2>
 <ul>
 <li><b>Works now:</b> filters for AR-Cluster 6, tested live on NC7J, W4MYA, K3LR, G3FCA-8, EA1DX and DL2ND-8.</li>
 <li><b>New:</b> <code>--setup</code> saves your callsign, grid square and cluster.</li>
+<li><b>Changed:</b> <code>--grid</code> now also saves the grid square, for this and later runs, until you change it.</li>
 <li><b>Also works:</b> filters for DXSpider (<code>--cluster dxspider</code>), tested live on W3LPL.</li>
 <li><b>New, not yet tested live:</b> country filter (<code>--country DL,F</code> or <code>--country UK</code>).</li>
 <li><b>Dropped:</b> CC Cluster. A live test showed it cannot filter by skimmer callsign.</li>
@@ -33,15 +34,15 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 </ul>
 <p>To use it, run these in order:</p>
 <ol>
+<li><b>Update live skimmer list:</b>
+<pre><code>python spot_filter.py --update</code></pre></li>
 <li><b>Set your operating grid square, callsign and cluster</b> once. The grid is 6 characters in the form <code>AA00bb</code>; central London is <code>IO91wm</code>:
 <pre><code>python spot_filter.py --setup</code></pre></li>
-<li><b>Update the skimmer lists.</b> Do this first, to refresh the local and regional lists:
-<pre><code>python spot_filter.py --update</code></pre></li>
 <li><b>Make your filter</b> and copy it:
 <pre><code>python spot_filter.py --spotters regional --bands 40,20,15,10 | Set-Clipboard</code></pre></li>
 <li><b>Paste it into the cluster window</b> and press Enter. Look for <code>DX filter set to:</code>, or <code>filter1 accept</code> on DXSpider.</li>
 </ol>
-<p><b>The tool works end to end on AR-Cluster 6 and DXSpider.</b> The new <code>--country</code> option needs a live test. All 97 tests pass.</p>
+<p><b>The tool works end to end on AR-Cluster 6 and DXSpider.</b> The new <code>--country</code> option needs a live test. All 106 tests pass.</p>
 <p>An old QRZ password was published in this repository. On 27 December the owner changed it and it was removed from the history.</p>
 
 <h2>Current UI</h2>
@@ -83,7 +84,7 @@ To see every option: python spot_filter.py --help</code></pre>
 <ul>
 <li><b>Defaults:</b> each menu's default is a number from that menu.</li>
 <li><b>Typos:</b> a wrong answer gets a short explanation and the question again.</li>
-<li><b>Saved:</b> only callsign, grid square and cluster. Skimmers and bands are chosen each time, because bands change through the day.</li>
+<li><b>Saved:</b> only callsign, grid square and cluster. <code>--grid</code> on a later command changes the saved grid square. Skimmers and bands are chosen each time, because bands change through the day.</li>
 <li><b>After the first time:</b> skip setup and run the command it printed.</li>
 <li><b>Tested:</b> with simulated typing only; the new questions have not yet been tried by hand in a terminal.</li>
 </ul>
@@ -118,14 +119,14 @@ To see every option: python spot_filter.py --help</code></pre>
 <tr><td>DXSpider filters</td><td>Working; tested live on W3LPL</td></tr>
 <tr><td>Country filter (<code>--country</code>)</td><td class="open">Built; needs a live test</td></tr>
 <tr><td>CC Cluster filters</td><td>Tested live and not possible by skimmer; dropped</td></tr>
-<tr><td>Tests</td><td>97 of 97 pass (70 for the tool and its documentation, 13 cluster test, 11 research, 3 manuals)</td></tr>
+<tr><td>Tests</td><td>106 of 106 pass (79 for the tool and its documentation, 13 cluster test, 11 research, 3 manuals)</td></tr>
 <tr><td>Cluster manuals</td><td>In <code>manuals/</code> on this PC; Git ignores the copies and keeps the script that fetches them</td></tr>
 <tr><td>GitHub</td><td>Public; old password removed from the history</td></tr>
 </table></div>
 
 <h2>What works</h2>
 <h3>Command options</h3>
-<p>Every option, with its values and default, is in <a href="https://github.com/jcarter-labs/spot_filter/blob/master/docs/options.md">docs/options.md</a>. A test checks that every option is listed there.</p>
+<p>Every option, with its values and default, is in <a href="https://github.com/jcarter-labs/spot_filter/blob/master/docs/options.md">docs/options.md</a>. A test checks that every option is listed there. Rules and tips are in <a href="https://github.com/jcarter-labs/spot_filter/blob/master/docs/hints.md">docs/hints.md</a>, and files, tests and passwords in <a href="https://github.com/jcarter-labs/spot_filter/blob/master/docs/background.md">docs/background.md</a>.</p>
 <h3>Examples</h3>
 <pre><code>python spot_filter.py --bands 40,20,15,10 --spotters regional
 python spot_filter.py --grid IO91wm --spotters regional | Set-Clipboard</code></pre>
@@ -236,7 +237,7 @@ SH/FILTER</code></pre>
 <p>Then check the spots: on AR-Cluster and DXSpider, every skimmer after <code>DX de</code> should be on the list. On CC Cluster, check only that the country is right.</p>
 
 <h3>Choosing a cluster</h3>
-<p>The first run, or <code>--setup</code>, asks for a callsign, grid square and cluster, and saves them on this PC. <code>--setup</code> then asks for skimmers and bands, prints the filter, and shows the command that makes it again. The cluster sets the filter type, so nobody has to know it. The menu has three clusters in each region, all running AR-Cluster 6:</p>
+<p>The first run, or <code>--setup</code>, asks for a callsign, grid square and cluster, and saves them on this PC. A first run with <code>--grid</code> asks nothing and saves only the grid square. <code>--setup</code> then asks for skimmers and bands, prints the filter, and shows the command that makes it again. The cluster sets the filter type, so nobody has to know it. The menu has three clusters in each region, all running AR-Cluster 6:</p>
 <div class="scroll"><table>
 <tr><th>Region</th><th>Cluster</th><th class="n">Spots in 10 min</th><th class="n">Broke the filter</th></tr>
 <tr><td>North America, evening</td><td>NC7J, W4MYA, K3LR</td><td class="n">45, the same on all three</td><td class="n">0</td></tr>

@@ -2,88 +2,92 @@
 
 Makes a filter so your DX cluster shows only CW spots heard by skimmers near you.
 
-Skimmers are automatic receivers that report the stations they hear to the Reverse Beacon Network (RBN). If a skimmer near you hears a station, you have a better chance of hearing it too.
-
 ## TL;DR
 
-You need a Windows PC and a DX cluster window, such as the one in N1MM. Type the commands in PowerShell.
+Skimmers are automatic receivers that report the stations they hear to the Reverse Beacon Network (RBN). If a skimmer near you hears a station, you have a better chance of hearing it too.
 
-1. **Install Python** from [python.org](https://www.python.org/downloads/) and let it add itself to PATH. Only version 3.14 has been tested.
-2. **Get the tool.** Choose **Code > Download ZIP** on GitHub, unzip it, and open the folder that holds `spot_filter.py` in File Explorer. Type `powershell` in the address bar and press Enter. Or, if you use Git:
-   ```
-   git clone https://github.com/jcarter-labs/spot_filter.git
-   cd spot_filter
-   ```
-3. **Download the skimmer data.** The first download is about 57 MB. If it says days are left, run it again:
-   ```
-   python spot_filter.py --update
-   ```
-4. **Set it up.** Answer five questions: callsign, grid square (such as `IO91wm`), cluster, skimmers and bands. All six clusters offered run AR-Cluster 6. It prints your filter, then a command that makes the same filter again and copies it:
-   ```
-   python spot_filter.py --setup
-   ```
+Works on AR-Cluster 6 nodes such as NC7J and G3FCA-8 and also produces filters compatible with DXSpider.
 
-   Using a DXSpider cluster? Add `--cluster dxspider` to this command and to later ones. Pick any cluster in the list and ignore its address. [Which type do I have?](docs/clusters.md#which-software-does-it-run)
+- **Near you:** picks up to 13 active skimmers within 100 km (`local`) or 400 km (`regional`) of your grid square.
+- **Current:** ranks them by a week of RBN data.
+- **Repeatable:** picks by fixed rules, so the same data and options give the same filter.
+- **Private:** needs no password, and keeps your settings on your PC.
 
-> **Before you paste:** the new filter replaces your old one, so [save the old one](docs/clusters.md#save-your-old-filter) if you want it back. On AR-Cluster 6 you will then see only CW skimmer spots: no SSB, no digital, and nothing typed in by people.
-
-5. **Connect.** In your cluster window, connect to the address setup printed (or to your own cluster) and log in with your callsign. [Help with logging in](docs/clusters.md#log-in)
-6. **Copy, paste and check.** Run the command printed under "Next time". It copies the filter without showing it. Paste into your cluster window and press Enter. Look for `DX filter set to:` on AR-Cluster 6, or `filter1 accept` on DXSpider.
-
-**Next time,** open PowerShell in the same folder. One command makes and copies a filter:
+[Install it](#install), then run these three commands in PowerShell. They update the skimmer list, save your setup, and copy a filter ready to paste:
 
 ```
+python spot_filter.py --update
+python spot_filter.py --setup
 python spot_filter.py --spotters regional --bands 40,20,15 | Set-Clipboard
 ```
 
-## Why use it
+## Install
 
-- **Near you:** picks up to 13 active skimmers within 100 km (`local`) or 400 km (`regional`) of your grid square. Near San Francisco Bay it uses [fixed lists](docs/how-it-works.md#built-in-california-lists) instead.
-- **Current:** ranks skimmers by a week of RBN data and skips those that have gone off the air.
-- **Repeatable:** picks by fixed rules, not AI.
-- **Private:** never connects to the cluster for you, and needs no password for normal use.
-- **Works with** AR-Cluster 6 and DXSpider. CC Cluster cannot filter by skimmer callsign.
+You need a Windows PC and a DX cluster window, such as the one in N1MM.
 
-## Common changes
+1. **Install Python** from [python.org](https://www.python.org/downloads/) and let it add itself to PATH. Only version 3.14 has been tested.
+2. **Get the tool.** Choose **Code > Download ZIP** on GitHub and unzip it where you want to keep it. Or, if you use Git, run `git clone https://github.com/jcarter-labs/spot_filter.git`.
+3. **Open PowerShell in its folder.** In File Explorer, open the folder that holds `spot_filter.py`, type `powershell` in the address bar and press Enter.
+4. **Optional: run it from any folder** by adding that folder to your PATH:
+   1. In File Explorer, click the address bar and copy the folder's path.
+   2. In the Start menu, search for `environment variables` and open **Edit environment variables for your account**.
+   3. In the top list, select **Path** and choose **Edit**, then **New**. Paste the folder's path and choose **OK** twice.
+   4. Open a new PowerShell window and try `spot_filt --status`. From then on, type `spot_filt` in place of `python spot_filter.py`.
 
-Without `--spotters`, a command uses `local`. The setup questions suggest `regional`, so add `--spotters regional` to get the same skimmers again.
+## How to run
+
+1. **Update live skimmer list.** Run `python spot_filter.py --update`. The first download is about 57 MB. If it says days are left, run it again.
+2. **Set up.** Run `python spot_filter.py --setup` and answer five questions: callsign, grid square (such as `IO91wm`), cluster, skimmers and bands. It prints your filter, then a command that makes and copies the same filter. For a DXSpider cluster, add `--cluster dxspider` here and to later commands, and pick any cluster in the list.
+3. **Connect** your cluster window to the address setup printed, or to your own cluster, and [log in](docs/clusters.md#log-in) with your callsign.
+4. **Copy and paste.** Read the warning below. Run the command that setup printed under "Next time", paste into your cluster window and press Enter.
+5. **Check.** Look for `DX filter set to:` on AR-Cluster 6, or `filter1 accept` on DXSpider.
+
+> **Warning:** the new filter replaces your old one, so [save the old one](docs/clusters.md#save-your-old-filter) first if you want it back. On AR-Cluster 6 you will then see only CW skimmer spots: no SSB, no digital, and nothing typed in by people.
+
+## Examples
 
 | To do this | Run |
 |---|---|
-| Choose bands | `python spot_filter.py --spotters regional --bands 80,40` |
-| Use only the closest skimmers (may be one or two) | `python spot_filter.py --spotters local` |
-| Operate from another place today | `python spot_filter.py --spotters regional --grid IO91wm` |
+| Update live skimmer list | `python spot_filter.py --update` |
+| Use skimmers within 400 km, on two bands | `python spot_filter.py --spotters regional --bands 80,40` |
+| Use only skimmers within 100 km | `python spot_filter.py --spotters local` |
+| Change your grid square, for now and for later sessions | `python spot_filter.py --spotters regional --grid IO91wm` |
 | See only West Virginia stations | `python spot_filter.py --spotters regional --state WV` |
+| See only German and French stations (not yet tested live) | `python spot_filter.py --spotters regional --country DL,F` |
 | Make a filter for a DXSpider cluster | `python spot_filter.py --spotters regional --cluster dxspider` |
 | Check your settings and the age of the data | `python spot_filter.py --status` |
 
-## All options
+Add `| Set-Clipboard` to a filter command to copy the filter instead of showing it.
+
+### All options
 
 ```
 python spot_filter.py [--bands LIST] [--spotters {local,regional}] [--grid GRID]
                       [--state LIST | --cont CODE | --call-prefix LIST | --country LIST]
                       [--cluster {ar6,dxspider}]
-python spot_filter.py --setup
-python spot_filter.py --update
-python spot_filter.py --qrz-grid-lookup
-python spot_filter.py --status
-python spot_filter.py --help
+python spot_filter.py [--setup | --update | --qrz-grid-lookup | --status | --help]
 ```
 
 [What each option does, with its values and default](docs/options.md)
 
+## Clusters
+
+Setup offers NC7J, W4MYA and K3LR in North America, and G3FCA-8, EA1DX and DL2ND-8 in Europe. In 10-minute tests, the three in each region sent identical spots, so pick by proximity or preference. Daytime and contest use are untested. [Addresses, logging in and cluster types](docs/clusters.md)
+
+## Program flow
+
+![Inputs, processing and output: your setup, options and RBN data select skimmers and make a filter for AR-Cluster 6 or DXSpider, which you paste into your logger or terminal](docs/dx-filter-pipeline.svg)
+
 ## If something goes wrong
 
-- **No filter printed:** read the `Error:` line. If there is no skimmer data, run `python spot_filter.py --update`. If no skimmer is close enough, try `--spotters regional`.
+- **No filter printed:** read the `Error:` line. With no skimmer data, run `python spot_filter.py --update`. With no skimmer close enough, try `--spotters regional`.
 - **No spots arrive:** the skimmers may be hearing nothing on those bands. Try more bands, or `regional`.
-- **Asked to download data:** yours is missing or more than 5 days old. Type `y`.
-- **The cluster rejects the filter:** it may run other software. [Check the cluster type](docs/clusters.md#which-software-does-it-run).
+- **The cluster rejects the filter:** [check which software it runs](docs/clusters.md#which-software-does-it-run).
 
 ## More
 
+- [Options](docs/options.md): every option and the distances
+- [Hints](docs/hints.md): rules, saved setup, copying, more examples and common snags
 - [Clusters](docs/clusters.md): addresses, logging in, saving and checking a filter
-- [Options](docs/options.md): full reference and examples
-- [How it works](docs/how-it-works.md): how skimmers are chosen, what goes online, passwords
-- [Development](docs/development.md): tests, files and research
-- [Report a problem](https://github.com/jcarter-labs/spot_filter/issues)
-- [MIT license](LICENSE)
+- [Background](docs/background.md): how skimmers are chosen, passwords, files, tests and research
+- [Report a problem](https://github.com/jcarter-labs/spot_filter/issues) · [MIT license](LICENSE)
