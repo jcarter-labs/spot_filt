@@ -22,7 +22,7 @@ import spot_filter
 HEAD = "callsign,de_pfx,de_cont,freq,band,dx,dx_pfx,dx_cont,mode,db,date,speed,tx_mode\n"
 NODES = {"G1AA": "IO91WM", "G2BB": "IO91RM", "G2BB-1": "IO91RM", "G3CC": "IO92BL",
          "G4DD": "IO93AA", "MM5EE": "IO86HA", "W1XX": "FN42AA",
-         "W6AA": "CM87VJ", "K6BB": "DM04WC", "W7CC": "DM37GD"}      # 5, 522 and 774 km from CM87vk
+         "W6AA": "CM87VJ", "K6BB": "DM04WC", "W7CC": "DM37GD", "K7DD": "CN87TQ"}      # 5, 522, 774 and 1,140 km from CM87vk
 NOW = dt.datetime(2026, 12, 26, 12, tzinfo=dt.timezone.utc)
 
 
@@ -109,28 +109,38 @@ class Selection(Tmp):
     def test_limits_and_order(self):
         self.update()
         self.assertEqual(self.calls(), ["G1AA", "G2BB", "G2BB-1"])
-        self.assertEqual(self.calls(tier="regional"), ["G1AA", "G2BB", "G2BB-1", "G3CC", "G4DD"])
+        self.assertEqual(self.calls(tier="regional"), ["G1AA", "G2BB", "G2BB-1", "G3CC", "G4DD", "MM5EE"])
 
     def test_requested_limits(self):
-        self.assertEqual(f.NOMINAL_KM, {"local": 100, "regional": 500})
-        self.assertEqual(f.LIMIT_KM, {"local": 100, "regional": 525})
+        self.assertEqual(f.LIMIT_KM, {"local": 100, "regional": 1000})
         self.assertEqual(f.reach("local"), "100 km (62 mi)")
-        self.assertEqual(f.reach("regional"), "about 500 km (310 mi)")
+        self.assertEqual(f.reach("regional"), "1,000 km (621 mi)")
 
-    def test_regional_takes_in_skimmers_up_to_525_km(self):
-        nodes = {"G1IN": "IO95KX", "G2IN": "IO85KV", "G3OUT": "IO85BQ"}
-        self.assertEqual([round(f.km("IO91wm", g), 1) for g in nodes.values()], [500.1, 524.9, 525.1])
-        self.update(archive({c: range(24) for c in nodes}), feed(nodes))
-        self.assertEqual(self.calls(tier="regional"), ["G1IN", "G2IN"])
+    def test_regional_stops_at_exactly_1000_km(self):
+        for home, nodes, distances in (
+                ("IO91wm", {"DL1IN": "JO39XG", "F1OUT": "IN54JU"}, [999.996, 1000.000]),
+                ("CM87vk", {"K7IN": "CN43GA", "K6OUT": "CL69LJ"}, [999.994, 1000.010])):
+            near, far = [f.km(home, g) for g in nodes.values()]
+            self.assertEqual([round(near, 3), round(far, 3)], distances)
+            self.assertLess(near, 1000)
+            self.assertGreater(far, 1000)
+            self.data = self.data.parent / home
+            self.update(archive({c: range(24) for c in nodes}), feed(nodes))
+            self.assertEqual(self.calls(grid=home, tier="regional"), list(nodes)[:1])
+
+    def test_limit_text_comes_from_the_limit(self):
+        with mock.patch.dict(f.LIMIT_KM, regional=2000):
+            self.assertEqual(f.reach("regional"), "2,000 km (1243 mi)")
 
     def test_table_shows_distance_and_range(self):
         self.update()
         chosen, _, info = self.find("CM87vk", "regional")
         lines = f.table(chosen, info).splitlines()
-        self.assertTrue(lines[0].startswith("Skimmers within about 500 km (310 mi) of CM87vk, "))
+        self.assertTrue(lines[0].startswith("Skimmers within 1,000 km (621 mi) of CM87vk, "))
         self.assertEqual([x.split() for x in lines[1:]], [
             ["Call", "Uptime", "Spots/day", "km", "mi", "Range"],
-            ["W6AA", "100%", "24", "5", "3", "local"], ["K6BB", "100%", "24", "522", "325", "regional"]])
+            ["W6AA", "100%", "24", "5", "3", "local"], ["K6BB", "100%", "24", "522", "325", "regional"],
+            ["W7CC", "100%", "24", "774", "481", "regional"]])
 
     def test_never_more_than_13(self):
         many = {f"G{i}ZZ": f"IO91{chr(97 + i % 24)}{chr(97 + i % 20)}" for i in range(20)}
@@ -148,7 +158,7 @@ class Selection(Tmp):
 
     def test_local_skimmers_fill_first(self):
         self.update(archive({**ALL_ON, "G1AA": range(12)}))     # local but patchy
-        self.assertEqual(self.calls(tier="regional"), ["G2BB", "G2BB-1", "G1AA", "G3CC", "G4DD"])
+        self.assertEqual(self.calls(tier="regional"), ["G2BB", "G2BB-1", "G1AA", "G3CC", "G4DD", "MM5EE"])
         with mock.patch.object(f, "MAX_SPOTTERS", 3):
             self.assertEqual(self.calls(tier="regional"), ["G2BB", "G2BB-1", "G1AA"])
 
@@ -376,7 +386,7 @@ class CommandLine(Tmp):
         self.assertEqual(self.run_cli(), (0, pre + "(Band=40 OR Band=20 OR Band=15) AND "
                          "(Spotter=[W6YX-#,AK6RI-1-#,N6TV-#,N6WAI-1-#])\n", ""))
         self.assertEqual(self.run_cli("--bands", "20", "--spotters", "regional", "--cont", "as")[1],
-                         pre + "Cont=AS AND (Band=20) AND (Spotter=[W6YX-#,AK6RI-1-#,N6TV-#,N6WAI-1-#,K6FOD-#])\n")
+                         pre + "Cont=AS AND (Band=20) AND (Spotter=[W6YX-#,AK6RI-1-#,N6TV-#,N6WAI-1-#,K6FOD-#,WA7LNW-#,ND7K-#,K7CO-#,NG7M-#,N7VVX-#,KD7EFG-#])\n")
 
     def save(self, call="N0CALL", grid="IO91wm", cluster="G3FCA-8"):
         (self.data.parent / "settings.json").write_text(
@@ -416,7 +426,7 @@ class CommandLine(Tmp):
         self.update()
         with mock.patch.object(f, "data_age", lambda: 1):
             out, err = self.run_cli("--setup", typed="W1AW\nCM87vk\n\n\n")[1:]
-        self.assertIn("(Spotter=[W6AA-#,K6BB-#])", out)
+        self.assertIn("(Spotter=[W6AA-#,K6BB-#,W7CC-#])", out)
         self.assertIn("(Band=40 OR Band=20 OR Band=15)", out)
         for gone in ("Setup:", "[brackets]", "Saved:", "To connect", "telnet", "Next time", "Paste", "Set-Clipboard"):
             self.assertNotIn(gone, err)
@@ -486,7 +496,7 @@ class CommandLine(Tmp):
         self.update()
         limits = ("by distance from {}:\n"
                   "    1  local     up to 13 within 100 km (62 mi)\n"
-                  "    2  regional  up to 13 within about 500 km (310 mi); those within 100 km come first\n")
+                  "    2  regional  up to 13 within 1,000 km (621 mi); those within 100 km come first\n")
         california, london = limits.format("CM87vk"), limits.format("IO91wm")
         with mock.patch.object(f, "data_age", lambda: 1):
             for args, grid, wanted in (((), "CM87vk", california), ((), "IO91wm", london),
@@ -548,7 +558,7 @@ class CommandLine(Tmp):
         self.save(grid="CM87vk", cluster="NC7J")
         for args in ((), ("--grid", "CM87vk"), ("--grid", "CM97aa")):
             out, err = self.run_cli("--spotters", "regional", *args)[1:]
-            self.assertIn("(Spotter=[W6AA-#,K6BB-#])", out)
+            self.assertIn("(Spotter=[W6AA-#,K6BB-#,W7CC-#])", out)
             self.assertNotIn("built-in", err)
         self.assertIn("(Spotter=[W6AA-#])", self.run_cli("--spotters", "local")[1])
 
@@ -564,7 +574,7 @@ class CommandLine(Tmp):
         self.update()
         self.assertEqual(self.run_cli("--spotters", "regional"), (0,
                          "SET DX FILTER Skimmer AND NOT SkimBusted AND Mode=CW AND (Band=40 OR Band=20 OR Band=15) AND "
-                         "(Spotter=[W6YX-#,AK6RI-1-#,N6TV-#,N6WAI-1-#,K6FOD-#])\n", ""))
+                         "(Spotter=[W6YX-#,AK6RI-1-#,N6TV-#,N6WAI-1-#,K6FOD-#,WA7LNW-#,ND7K-#,K7CO-#,NG7M-#,N7VVX-#,KD7EFG-#])\n", ""))
 
     def test_flags_beat_saved_setup(self):
         self.update()
@@ -584,7 +594,7 @@ class CommandLine(Tmp):
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(out.splitlines(), [
             "clear/rbn all",
-            "accept/rbn 1 on 40m,20m,15m and by W6YX,AK6RI,N6TV,N6WAI,K6FOD and call G,M",
+            "accept/rbn 1 on 40m,20m,15m and by W6YX,AK6RI,N6TV,N6WAI,K6FOD,WA7LNW,ND7K,K7CO,NG7M,N7VVX,KD7EFG and call G,M",
             "set/skimmer cw", "show/filter"])
         self.assertIn("and call_state BC,AB\n", self.run_cli("--cluster", "dxspider", "--state", "bc,ab")[1])
         code, out, err = self.run_cli("--cluster", "dxspider", "--cont", "EU")
@@ -913,6 +923,12 @@ class Docs(unittest.TestCase):
     def test_options_table_has_a_row_for_every_option(self):
         text = (ROOT / "docs" / "options.md").read_text(encoding="utf-8")
         self.assertEqual(help_flags(), set(re.findall(rf"^\| `(?:-h, )?({FLAG})`", text, re.M)))
+
+    def test_pages_and_diagram_give_the_regional_limit(self):
+        for name in ("README.md", "docs/options.md", "docs/background.md", "docs/clusters.md"):
+            self.assertIn(f.reach("regional"), (ROOT / name).read_text(encoding="utf-8"), name)
+        diagram = (ROOT / "docs" / "program-flow-v3.svg").read_text(encoding="utf-8")
+        self.assertIn(f"Within {f.LIMIT_KM['local']} or {f.LIMIT_KM['regional']:,} km of your grid", diagram)
 
     def test_documented_commands_are_valid(self):
         count = 0

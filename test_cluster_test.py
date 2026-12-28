@@ -110,7 +110,7 @@ class BandsTest(unittest.TestCase):
         self.assertNotIn("Band=20", line)
 
     def test_north_america_uses_the_built_in_list(self):
-        self.assertIn("(Spotter=[W6YX-#,AK6RI-1-#,N6TV-#,N6WAI-1-#,K6FOD-#])", self.run_main("40"))
+        self.assertIn("(Spotter=[W6YX-#,AK6RI-1-#,N6TV-#,N6WAI-1-#,K6FOD-#,WA7LNW-#,ND7K-#,K7CO-#,NG7M-#,N7VVX-#,KD7EFG-#])", self.run_main("40"))
 
     def test_band_we_cannot_check_is_refused(self):
         with self.assertRaises(SystemExit):
