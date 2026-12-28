@@ -1,10 +1,11 @@
 """Run the same skimmer filter on several AR-Cluster 6 servers at once and compare them.
 
 Connects to live servers under your callsign, so start it yourself:
-    python cluster_test.py --call N6YU
-Raw logs go to data/cluster_test/. It never sends a password.
+    python cluster_test.py --call N6YU --region NA
+It puts each server's own filter back afterwards. Raw logs and spot arrival times go to data/cluster_test/. It never sends a password.
 """
 import argparse
+import csv
 import datetime as dt
 import re
 import socket
@@ -17,14 +18,16 @@ from pathlib import Path
 import skimmer_finder as finder
 import spot_filter
 
+# The first server in each region is the one the others are compared with
 SERVERS = {
-    "NC7J": ("dxc.nc7j.com", 7373),
-    "G3FCA-8": ("arc6.ddns.net", 7373),
-    "EA1DX": ("ea1dx.lynxdxg.com", 7373),
-    "DL2ND-8": ("194.36.145.88", 7373),
+    "NA": {"NC7J": ("dxc.nc7j.com", 7373),
+           "W4MYA": ("dxc.w4mya.us", 7373),
+           "K3LR": ("dx.k3lr.com", 23)},
+    "EU": {"G3FCA-8": ("arc6.ddns.net", 7373),
+           "EA1DX": ("ea1dx.lynxdxg.com", 7373),
+           "DL2ND-8": ("194.36.145.88", 7373)},
 }
-REFERENCE = "NC7J"
-BANDS = [160, 80, 40, 20, 15, 10]
+BANDS = {"NA": [40, 20, 15, 10], "EU": [160, 80, 40, 20, 15, 10]}
 EDGES = {160: (1800, 2000), 80: (3500, 4000), 40: (7000, 7300), 20: (14000, 14350),
          15: (21000, 21450), 10: (28000, 29700)}
 SPOT = re.compile(r"^DX de ([A-Z0-9/-]+?)(-#)?:\s*(\d+\.\d+)\s+(\S+)\s+(.*)$")
@@ -42,10 +45,11 @@ def parse_spot(line):
 
 
 class Session(threading.Thread):
-    def __init__(self, name, address, call, filter_line, stop, restore=None, pause=5.0):
+    def __init__(self, name, address, call, filter_line, stop, pause=5.0):
         super().__init__(daemon=True)
         self.server, self.address, self.call = name, address, call
-        self.filter_line, self.restore = filter_line, restore
+        self.filter_line = filter_line
+        self.restore = None                # the filter this callsign had before
         self.stop_event, self.pause = stop, pause
         self.settled = threading.Event()   # filter accepted, or this server has failed
         self.sock = self.log = None
@@ -67,7 +71,8 @@ class Session(threading.Thread):
         except socket.timeout:
             return
         if not data:
-            raise ConnectionError("server closed the connection")
+            refused = re.search(r"^.*refused.*$", self.text, re.I | re.M)
+            raise ConnectionError(refused.group().strip() if refused else "server closed the connection")
         data = self.raw + data
         self.raw = b""
         cut = data.rfind(b"\xff", max(0, len(data) - 2))
@@ -120,8 +125,15 @@ class Session(threading.Thread):
         if re.search(r"password\W*$", self.text, re.I):
             self.error = "asks for a password; stopped"
             return
+        start = len(self.text)
         self.ask("show/dx/options")
-        self.restored = self.restore is None
+        old = re.search(r"^\s*Filter:[ \t]*(.*)$", self.text[start:], re.I | re.M)
+        if not old:
+            self.error = "could not read the current filter, so it was not changed"
+            return
+        # Anything else means no filter is set, and a bare command clears ours
+        self.restore = old.group(1).strip() if re.match("set dx filter", old.group(1), re.I) else "set dx filter"
+        self.restored = False
         try:
             self.send(self.filter_line)
             if not self.wait_for("DX filter set to", 3 * self.pause):
@@ -135,12 +147,11 @@ class Session(threading.Thread):
             self.ask("show/dx/options")
             self.ask("show/skimmer")
         finally:
-            if self.restore:
-                self.restored = self.ask(self.restore, "DX filter set to")
+            self.restored = self.ask(self.restore, "DX filter set to")
             self.send("bye")
 
 
-def analyze(sessions, skimmers, bands):
+def analyze(sessions, skimmers, bands, reference):
     """Compare servers over the time when the filter was in force on every server that stayed connected."""
     good = [s for s in sessions if s.completed]
     if not good:
@@ -164,7 +175,7 @@ def analyze(sessions, skimmers, bands):
                 broke += 1
         seen[s.server] = first
         rows.append([s.server, count, count / minutes if minutes else 0, len(first), len(heard), broke])
-    ref = seen.get(REFERENCE)
+    ref = seen.get(reference)
     for row in rows:
         shared = seen[row[0]].keys() & ref.keys() if ref is not None else ()
         row.append(len(shared) if ref is not None else None)
@@ -172,14 +183,27 @@ def analyze(sessions, skimmers, bands):
     return f"Common period: {minutes:.1f} min", rows
 
 
-def report(sessions, skimmers, bands):
-    title, rows = analyze(sessions, skimmers, bands)
+def save_spots(sessions, path):
+    """One row per spot, with its arrival time on this PC's clock"""
+    offset = time.time() - time.monotonic()
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        out = csv.writer(f)
+        out.writerow(["utc", "server", "skimmer", "band", "station"])
+        for when, server, line in sorted((w, s.server, x) for s in sessions for w, x in s.spots):
+            spot = parse_spot(line)
+            if spot:
+                utc = dt.datetime.fromtimestamp(when + offset, dt.timezone.utc)
+                out.writerow([utc.isoformat(timespec="milliseconds"), server, *spot[:3]])
+
+
+def report(sessions, skimmers, bands, reference):
+    title, rows = analyze(sessions, skimmers, bands, reference)
     out = [title]
     if rows:
-        out.append(f"{'Server':<9}{'Spots':>6}{'/min':>7}{'Stations':>10}{'Also on ' + REFERENCE:>14}"
+        out.append(f"{'Server':<9}{'Spots':>6}{'/min':>7}{'Stations':>10}{'Also on ' + reference:>16}"
                    f"{'Skimmers':>10}{'Broke filter':>14}{'Median delay':>14}")
     for name, count, rate, stations, heard, broke, shared, delay in rows:
-        out.append(f"{name:<9}{count:>6}{rate:>7.1f}{stations:>10}{'-' if shared is None else shared:>14}"
+        out.append(f"{name:<9}{count:>6}{rate:>7.1f}{stations:>10}{'-' if shared is None else shared:>16}"
                    f"{f'{heard}/{len(skimmers)}':>10}{broke:>14}{'-' if delay is None else f'{delay:+.1f} s':>14}")
     out += [f"{s.server}: {s.error}" for s in sessions if s.error]
     out += [f"{s.server}: OLD FILTER NOT CONFIRMED. Log in and paste:\n{s.restore}"
@@ -190,23 +214,23 @@ def report(sessions, skimmers, bands):
 def main():
     p = argparse.ArgumentParser(description="Compare AR-Cluster 6 servers with one skimmer filter. Goes online.")
     p.add_argument("--call", required=True, help="your callsign, used to log in")
-    p.add_argument("--grid", default="IO91wm", help="grid square for the skimmer list (default: IO91wm)")
+    p.add_argument("--grid", default="IO91wm", help="grid square for the EU skimmer list (default: IO91wm)")
+    p.add_argument("--region", choices=SERVERS, default="NA",
+                   help="NA uses the built-in California regional list, EU the skimmers near --grid (default: NA)")
     p.add_argument("--minutes", type=float, default=10, help="length of the comparison (default: 10)")
     args = p.parse_args()
     if not re.fullmatch(r"[A-Za-z0-9/-]{3,12}", args.call):
         p.error("--call must be a callsign")
+    bands, servers = BANDS[args.region], SERVERS[args.region]
     try:
-        skimmers = spot_filter.spotters_near(args.grid, "regional", BANDS)
+        skimmers = (spot_filter.SPOTTER_TIERS["regional"] if args.region == "NA"
+                    else spot_filter.spotters_near(args.grid, "regional", bands))
     except (finder.FinderError, ValueError) as e:
         sys.exit(f"Error: {e}")
-    line = spot_filter.render_ar6(spot_filter.FilterSpec(bands=BANDS, spotters=skimmers))
-    # The filter N6YU normally keeps on the reference server
-    old = spot_filter.render_ar6(spot_filter.FilterSpec(
-        bands=[40, 20, 15, 10], spotters=spot_filter.SPOTTER_TIERS["regional"]))
+    line = spot_filter.render_ar6(spot_filter.FilterSpec(bands=bands, spotters=skimmers))
     LOGS.mkdir(parents=True, exist_ok=True)
     stop = threading.Event()
-    sessions = [Session(n, a, args.call.upper(), line, stop, old if n == REFERENCE else None)
-                for n, a in SERVERS.items()]
+    sessions = [Session(n, a, args.call.upper(), line, stop) for n, a in servers.items()]
     for s in sessions:
         s.start()
     try:
@@ -224,7 +248,8 @@ def main():
     stop.set()
     for s in sessions:
         s.join(60)
-    print(report(sessions, [c.removesuffix("-#") for c in skimmers], BANDS))
+    print(report(sessions, [c.removesuffix("-#") for c in skimmers], bands, next(iter(servers))))
+    save_spots(sessions, LOGS / f"spots_{dt.datetime.now(dt.timezone.utc):%Y%m%d_%H%M%SZ}.csv")
     print(f"Logs: {LOGS}")
 
 

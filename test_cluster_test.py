@@ -20,9 +20,16 @@ class Fake(socketserver.StreamRequestHandler):
         for raw in self.rfile:
             line = raw.replace(b"\xff\xfe\x01", b"").decode().strip()
             srv.got.append(line)
+            if srv.mode == "refuse":
+                self.wfile.write(b"Login refused: N6YU already has a local session.\r\n")
+                return
             if len(srv.got) == 1:
                 self.wfile.write(b"password: " if srv.mode == "password" else b"N6YU de FAKE arc6>\r\n")
-            elif line.startswith("SET DX FILTER"):
+            elif line == "show/dx/options":
+                if srv.mode != "no options":
+                    old = "No filter" if srv.mode == "unset" else "set dx filter Not Skimmer"
+                    self.wfile.write(f"DX configuration options:\r\n   Filter: {old}\r\n   Mode: FILTER\r\n".encode())
+            elif line.lower().startswith("set dx filter"):
                 self.wfile.write(b"Unknown command\r\n" if srv.mode == "reject" else
                                  f"DX filter set to: x\r\n{GOOD}\r\n".encode())
                 if srv.mode == "drop":
@@ -32,7 +39,7 @@ class Fake(socketserver.StreamRequestHandler):
 
 
 class SessionTest(unittest.TestCase):
-    def run_one(self, mode="ok", restore="SET DX FILTER old"):
+    def run_one(self, mode="ok"):
         srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Fake)
         srv.daemon_threads, srv.mode, srv.got = True, mode, []
         threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -40,7 +47,7 @@ class SessionTest(unittest.TestCase):
         self.addCleanup(srv.shutdown)
         with tempfile.TemporaryDirectory() as d, mock.patch.object(c, "LOGS", Path(d)):
             stop = threading.Event()
-            s = c.Session("NC7J", srv.server_address, "N6YU", "SET DX FILTER new", stop, restore, pause=0.6)
+            s = c.Session("NC7J", srv.server_address, "N6YU", "SET DX FILTER new", stop, pause=0.6)
             s.start()
             self.assertTrue(s.settled.wait(10))
             time.sleep(0.3)
@@ -54,8 +61,19 @@ class SessionTest(unittest.TestCase):
         self.assertIsNone(s.error)
         self.assertTrue(s.restored)
         self.assertEqual(got, ["N6YU", "show/dx/options", "SET DX FILTER new", "show/dx/options",
-                               "show/skimmer", "SET DX FILTER old", "bye"])
+                               "show/skimmer", "set dx filter Not Skimmer", "bye"])
         self.assertIn(GOOD, [line for _, line in s.spots])
+
+    def test_no_old_filter_is_restored_by_clearing(self):
+        self.assertEqual(self.run_one("unset")[1][-2:], ["set dx filter", "bye"])
+
+    def test_unreadable_old_filter_changes_nothing(self):
+        s, got = self.run_one("no options")
+        self.assertIn("not changed", s.error)
+        self.assertEqual(got, ["N6YU", "show/dx/options"])
+
+    def test_refusal_reason_is_shown(self):
+        self.assertIn("already has a local session", self.run_one("refuse")[0].error)
 
     def test_password_prompt_sends_nothing_more(self):
         s, got = self.run_one("password")
@@ -67,7 +85,7 @@ class SessionTest(unittest.TestCase):
         s, got = self.run_one("reject")
         self.assertIn("not confirmed", s.error)
         self.assertEqual(got[-1], "bye")
-        self.assertIn("OLD FILTER NOT CONFIRMED", c.report([s], ["G4ZFE"], c.BANDS))
+        self.assertIn("OLD FILTER NOT CONFIRMED", c.report([s], ["G4ZFE"], c.BANDS["EU"], "NC7J"))
 
     def test_dropped_connection_is_reported(self):
         s, _ = self.run_one("drop")
@@ -89,13 +107,20 @@ class AnalyzeTest(unittest.TestCase):
     def test_counts_only_the_common_period(self):
         a = self.fake("NC7J", [(5, GOOD), (20, GOOD), (30, GOOD)], start=10)
         b = self.fake("EA1DX", [(23, GOOD), (40, BAD), (115, GOOD)], end=70)
-        title, rows = c.analyze([a, b], ["G4ZFE"], c.BANDS)
+        title, rows = c.analyze([a, b], ["G4ZFE"], c.BANDS["EU"], "NC7J")
         self.assertIn("1.0 min", title)
         self.assertEqual(rows[0], ["NC7J", 2, 2.0, 1, 1, 0, 1, 0])
         self.assertEqual(rows[1], ["EA1DX", 2, 2.0, 1, 1, 1, 1, 3])
 
+    def test_save_spots(self):
+        with tempfile.TemporaryDirectory() as d:
+            c.save_spots([self.fake("NC7J", [(2, GOOD)]), self.fake("K3LR", [(1, GOOD)])], Path(d) / "s.csv")
+            rows = (Path(d) / "s.csv").read_text().splitlines()
+        self.assertEqual([r.split(",")[1:] for r in rows[1:]],
+                         [["K3LR", "G4ZFE", "40", "W1AW"], ["NC7J", "G4ZFE", "40", "W1AW"]])
+
     def test_no_reference(self):
-        out = c.report([self.fake("EA1DX", [(1, GOOD)])], ["G4ZFE"], c.BANDS)
+        out = c.report([self.fake("EA1DX", [(1, GOOD)])], ["G4ZFE"], c.BANDS["EU"], "NC7J")
         self.assertIn("EA1DX", out)
 
 
