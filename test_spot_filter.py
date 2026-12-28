@@ -7,7 +7,6 @@ import io
 import json
 import re
 import shlex
-import shlex
 import tempfile
 import unittest
 import zipfile
@@ -19,7 +18,8 @@ import spot_filter
 
 HEAD = "callsign,de_pfx,de_cont,freq,band,dx,dx_pfx,dx_cont,mode,db,date,speed,tx_mode\n"
 NODES = {"G1AA": "IO91WM", "G2BB": "IO91RM", "G2BB-1": "IO91RM", "G3CC": "IO92BL",
-         "G4DD": "IO93AA", "MM5EE": "IO86HA", "W1XX": "FN42AA"}
+         "G4DD": "IO93AA", "MM5EE": "IO86HA", "W1XX": "FN42AA",
+         "W6AA": "CM87VJ", "K6BB": "DM04WC", "W7CC": "DM37GD"}      # 5, 522 and 774 km from CM87vk
 NOW = dt.datetime(2026, 12, 26, 12, tzinfo=dt.timezone.utc)
 
 
@@ -109,7 +109,25 @@ class Selection(Tmp):
         self.assertEqual(self.calls(tier="regional"), ["G1AA", "G2BB", "G2BB-1", "G3CC", "G4DD"])
 
     def test_requested_limits(self):
-        self.assertEqual(f.LIMIT_KM, {"local": 100, "regional": 400})
+        self.assertEqual(f.NOMINAL_KM, {"local": 100, "regional": 500})
+        self.assertEqual(f.LIMIT_KM, {"local": 100, "regional": 525})
+        self.assertEqual(f.reach("local"), "100 km (62 mi)")
+        self.assertEqual(f.reach("regional"), "about 500 km (310 mi)")
+
+    def test_regional_takes_in_skimmers_up_to_525_km(self):
+        nodes = {"G1IN": "IO95KX", "G2IN": "IO85KV", "G3OUT": "IO85BQ"}
+        self.assertEqual([round(f.km("IO91wm", g), 1) for g in nodes.values()], [500.1, 524.9, 525.1])
+        self.update(archive({c: range(24) for c in nodes}), feed(nodes))
+        self.assertEqual(self.calls(tier="regional"), ["G1IN", "G2IN"])
+
+    def test_table_shows_distance_and_range(self):
+        self.update()
+        chosen, _, info = self.find("CM87vk", "regional")
+        lines = f.table(chosen, info).splitlines()
+        self.assertTrue(lines[0].startswith("Skimmers within about 500 km (310 mi) of CM87vk, "))
+        self.assertEqual([x.split() for x in lines[1:]], [
+            ["Call", "Uptime", "Spots/day", "km", "mi", "Range"],
+            ["W6AA", "100%", "24", "5", "3", "local"], ["K6BB", "100%", "24", "522", "325", "regional"]])
 
     def test_never_more_than_13(self):
         many = {f"G{i}ZZ": f"IO91{chr(97 + i % 24)}{chr(97 + i % 20)}" for i in range(20)}
@@ -355,8 +373,7 @@ class CommandLine(Tmp):
         self.assertEqual(self.run_cli(), (0, pre + "(Band=40 OR Band=20 OR Band=15) AND "
                          "(Spotter=[W6YX-#,AK6RI-1-#,N6TV-#,N6WAI-1-#])\n", ""))
         self.assertEqual(self.run_cli("--bands", "20", "--spotters", "regional", "--cont", "as")[1],
-                         pre + "Cont=AS AND (Band=20) AND (Spotter=[W6YX-#,AK6RI-1-#,N6TV-#,N6WAI-1-#,K6FOD-#,WA7LNW-#,"
-                         "ND7K-#,K7CO-#,NG7M-#,N7VVX-#,N7TUG-#,KD7EFG-#])\n")
+                         pre + "Cont=AS AND (Band=20) AND (Spotter=[W6YX-#,AK6RI-1-#,N6TV-#,N6WAI-1-#,K6FOD-#])\n")
 
     def save(self, call="N0CALL", grid="IO91wm", cluster="G3FCA-8"):
         (self.data.parent / "settings.json").write_text(
@@ -382,18 +399,22 @@ class CommandLine(Tmp):
             self.assertIn(text, err)
 
     def test_setup_goes_on_to_a_filter_and_shows_the_command(self):
-        code, out, err = self.run_cli("--setup", typed="W1AW\nCM87vk\n\n3\n1\n33\nfoo\n80, 40")
+        self.update()
+        with mock.patch.object(f, "data_age", lambda: 1):
+            code, out, err = self.run_cli("--setup", typed="W1AW\nCM87vk\n\n3\n1\n33\nfoo\n40, 20")
         self.assertEqual(code, 0)
         self.assertEqual(out.count("\n"), 1)
-        self.assertIn("(Band=80 OR Band=40) AND (Spotter=[W6YX-#,AK6RI-1-#,N6TV-#,N6WAI-1-#])", out)
+        self.assertIn("(Band=40 OR Band=20) AND (Spotter=[W6AA-#])", out)
         for text in ("type 1 or 2", "'33' is not a valid band", "'foo' is not a valid band"):
             self.assertIn(text, err)
         command = re.search(r"python spot_filter.py (--spotters.*) \| Set-Clipboard", err).group(1)
         self.assertEqual(self.run_cli(*command.split())[1], out)
 
     def test_setup_defaults_make_a_regional_filter(self):
-        out, err = self.run_cli("--setup", typed="W1AW\nCM87vk\n\n\n")[1:]
-        self.assertIn("KD7EFG-#", out)
+        self.update()
+        with mock.patch.object(f, "data_age", lambda: 1):
+            out, err = self.run_cli("--setup", typed="W1AW\nCM87vk\n\n\n")[1:]
+        self.assertIn("(Spotter=[W6AA-#,K6BB-#])", out)
         self.assertIn("--spotters regional --bands 40,20,15 |", err)
 
     def test_next_command_repeats_the_other_options(self):
@@ -408,7 +429,9 @@ class CommandLine(Tmp):
                 self.assertEqual(self.run_cli(*shlex.split(command))[1], out, args)
 
     def test_setup_suggests_the_options_given(self):
-        err = self.run_cli("--setup", "--spotters", "local", "--bands", "80, 40", typed="W1AW\nCM87vk\n\n\n")[2]
+        self.update(archive(ALL_ON, band="40m"))
+        with mock.patch.object(f, "data_age", lambda: 1):
+            err = self.run_cli("--setup", "--spotters", "local", "--bands", "80, 40", typed="W1AW\nCM87vk\n\n\n")[2]
         self.assertIn("Skimmers, 1 or 2 [1]", err)
         self.assertIn("--spotters local --bands 80,40 |", err)
 
@@ -426,12 +449,10 @@ class CommandLine(Tmp):
 
     def test_setup_states_the_limits_that_apply(self):
         self.update()
-        california = ("by distance from CM87vk (built-in California list):\n"
-                      "    1  local     4 within 80 km (50 mi)\n"
-                      "    2  regional  12 within about 1,600 km (1,000 mi)\n")
-        london = ("by distance from IO91wm:\n"
+        limits = ("by distance from {}:\n"
                   "    1  local     up to 13 within 100 km (62 mi)\n"
-                  "    2  regional  up to 13 within 400 km (249 mi); those within 100 km come first\n")
+                  "    2  regional  up to 13 within about 500 km (310 mi); those within 100 km come first\n")
+        california, london = limits.format("CM87vk"), limits.format("IO91wm")
         with mock.patch.object(f, "data_age", lambda: 1):
             for args, grid, wanted in (((), "CM87vk", california), ((), "IO91wm", london),
                                        (("--grid", "IO91wm"), "CM87vk", california),    # the answer wins
@@ -440,14 +461,13 @@ class CommandLine(Tmp):
                 self.assertEqual((code, out.count("\n")), (0, 1))
                 self.assertIn(wanted, err)
 
-    def test_built_in_distances_match_the_grid_list(self):
+    def test_built_in_list_obeys_the_limits(self):
         with open(Path(__file__).parent / "nc7j_spotter_groups.csv", encoding="utf-8", newline="") as fh:
             grids = {f"{r['Call']}-#": r["Grid"] for r in csv.DictReader(fh)}
-        for tier, limit in (("local", 80), ("regional", 1600)):
-            self.assertIn(f"{limit:,} km", spot_filter.BUILT_IN_REACH[tier])
-            calls = spot_filter.SPOTTER_TIERS[tier]
+        for tier, calls in spot_filter.SPOTTER_TIERS.items():
             for c in calls:
-                self.assertLessEqual(f.km(spot_filter.BUILT_IN_CENTRE, grids[c]), limit, c)
+                self.assertLessEqual(f.km("CM87vk", grids[c]), f.LIMIT_KM[tier], c)
+        self.assertEqual(set(grids), set(spot_filter.SPOTTER_TIERS["regional"]))
 
     def test_bad_bands_flag_is_one_line(self):
         for bad in ("foo", "33", "40,"):
@@ -488,11 +508,28 @@ class CommandLine(Tmp):
             self.assertIn("--setup", err)
         self.assertEqual(self.run_cli("--setup", typed="W1AW\nFN31\n")[0], 0)
 
-    def test_saved_grid_near_built_in_centre_uses_built_in_list(self):
+    def test_california_grid_gets_current_skimmers_around_it(self):
+        self.update()
         self.save(grid="CM87vk", cluster="NC7J")
-        out, err = self.run_cli("--spotters", "regional")[1:]
-        self.assertIn("KD7EFG-#", out)
-        self.assertIn("built-in California list", err)
+        for args in ((), ("--grid", "CM87vk"), ("--grid", "CM97aa")):
+            out, err = self.run_cli("--spotters", "regional", *args)[1:]
+            self.assertIn("(Spotter=[W6AA-#,K6BB-#])", out)
+            self.assertNotIn("built-in", err)
+        self.assertIn("(Spotter=[W6AA-#])", self.run_cli("--spotters", "local")[1])
+
+    def test_california_grid_without_data_is_treated_like_any_other(self):
+        self.save(grid="CM87vk", cluster="NC7J")
+        code, out, err = self.run_cli("--spotters", "regional")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("--update", err)
+        with mock.patch.object(f, "data_age", lambda: None):
+            self.assertIn("Download it now?", self.run_cli(typed="n")[2])
+
+    def test_no_grid_uses_the_built_in_list_even_with_data(self):
+        self.update()
+        self.assertEqual(self.run_cli("--spotters", "regional"), (0,
+                         "SET DX FILTER Skimmer AND NOT SkimBusted AND Mode=CW AND (Band=40 OR Band=20 OR Band=15) AND "
+                         "(Spotter=[W6YX-#,AK6RI-1-#,N6TV-#,N6WAI-1-#,K6FOD-#])\n", ""))
 
     def test_flags_beat_saved_setup(self):
         self.update()
@@ -512,8 +549,7 @@ class CommandLine(Tmp):
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(out.splitlines(), [
             "clear/rbn all",
-            "accept/rbn 1 on 40m,20m,15m and by W6YX,AK6RI,N6TV,N6WAI,K6FOD,WA7LNW,ND7K,K7CO,NG7M,N7VVX,N7TUG,KD7EFG"
-            " and call G,M",
+            "accept/rbn 1 on 40m,20m,15m and by W6YX,AK6RI,N6TV,N6WAI,K6FOD and call G,M",
             "set/skimmer cw", "show/filter"])
         self.assertIn("and call_state BC,AB\n", self.run_cli("--cluster", "dxspider", "--state", "bc,ab")[1])
         code, out, err = self.run_cli("--cluster", "dxspider", "--cont", "EU")
@@ -678,11 +714,6 @@ class CommandLine(Tmp):
         self.assertEqual((code, out.count("\n")), (0, 1))
         self.assertIn("could not be saved: locked", err)
         self.assertNotIn("Grid saved", err)
-
-    def test_given_grid_near_built_in_centre_uses_built_in_list(self):
-        out, err = self.run_cli("--grid", "CM87vk", "--spotters", "regional")[1:]
-        self.assertIn("KD7EFG-#", out)
-        self.assertIn("built-in California list", err)
 
     def test_setup_suggests_the_grid_given(self):
         self.update()

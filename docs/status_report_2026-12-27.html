@@ -47,6 +47,7 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <h2>Accomplished</h2>
 <ul>
 <li><b>Skimmer choice:</b> fixed rules pick up to 13 active skimmers near any grid square, from a week of RBN data. No AI is involved.</li>
+<li><b>Regional range corrected:</b> regional now means about 500 km (310 mi) from your grid square, everywhere. It was 400 km, or up to 1,140 km near <code>CM87vk</code>, where a fixed list was used. Grids there now get skimmers chosen from current data like any other.</li>
 <li><b>Cluster types:</b> filters for AR-Cluster 6 and DXSpider, both tested live.</li>
 <li><b>Six clusters compared live:</b> the three in each region sent identical spots, and none broke the filter. The busiest run, on 28 December, had 465 spots from all 13 London skimmers.</li>
 <li><b>Setup:</b> <code>--setup</code> asks five questions, gives the distance limits in km and miles, prints a filter, and shows a command that makes the same one again.</li>
@@ -90,16 +91,22 @@ Cluster number [1]:
 Saved: N6YU, CM87vk, NC7J.
 To connect: telnet dxc.nc7j.com 7373, then log in as N6YU.
 
-Now make a filter. Skimmers to use, by distance from CM87vk (built-in California list):
-    1  local     4 within 80 km (50 mi)
-    2  regional  12 within about 1,600 km (1,000 mi)
+Now make a filter. Skimmers to use, by distance from CM87vk:
+    1  local     up to 13 within 100 km (62 mi)
+    2  regional  up to 13 within about 500 km (310 mi); those within 100 km come first
 Skimmers, 1 or 2 [2]:
 Bands in meters [40,20,15]: 80,40
 
 Using N6YU, CM87vk, NC7J (AR-Cluster 6). Change with --setup.
-Skimmers: built-in California list.
+Skimmers within about 500 km (310 mi) of CM87vk, 7 day(s) to 20261226, local first, then by uptime, spots, distance
+Call       Uptime  Spots/day    km    mi  Range
+W6YX         100%      1,434     5     3  local
+N6TV         100%        704    44    27  local
+AK6RI-1      100%        456    17    11  local
+N6WAI-1       97%         27    15    10  local
+K6FOD         83%        321   522   325  regional
 
-SET DX FILTER Skimmer AND NOT SkimBusted AND Mode=CW AND (Band=80 OR Band=40) AND (Spotter=[W6YX-#,<wbr>AK6RI-1-#,<wbr>N6TV-#,<wbr>N6WAI-1-#,<wbr>K6FOD-#,<wbr>WA7LNW-#,<wbr>ND7K-#,<wbr>K7CO-#,<wbr>NG7M-#,<wbr>N7VVX-#,<wbr>N7TUG-#,<wbr>KD7EFG-#])
+SET DX FILTER Skimmer AND NOT SkimBusted AND Mode=CW AND (Band=80 OR Band=40) AND (Spotter=[W6YX-#,<wbr>N6TV-#,<wbr>AK6RI-1-#,<wbr>N6WAI-1-#,<wbr>K6FOD-#])
 
 Next time, skip setup. This makes the same filter and copies it, ready to paste:
     python spot_filter.py --spotters regional --bands 80,40 | Set-Clipboard
@@ -123,7 +130,7 @@ To see every option: python spot_filter.py --help</code></pre>
 <tr><th>Requirement</th><th>Status</th></tr>
 <tr><td>Produce a one-line filter command, ready to paste</td><td class="s">Met</td></tr>
 <tr><td>Filter by band and, optionally, by the spotted station's state, continent or callsign prefix</td><td>Met; continent filter not tested in a contest</td></tr>
-<tr><td>Choose skimmers from a grid square: local within 100 km, regional within 400 km</td><td class="s">Met</td></tr>
+<tr><td>Choose skimmers from a grid square: local within 100 km, regional within about 500 km (310 mi)</td><td class="s">Met</td></tr>
 <tr><td>Never use more than 13 skimmers</td><td class="s">Met</td></tr>
 <tr><td>Fill from local skimmers first; within each group rank by uptime, then number of spots, then distance</td><td>Met</td></tr>
 <tr><td>Average several days, so outages and poor propagation do not distort the choice</td><td class="s">Met: 7 days</td></tr>
@@ -161,21 +168,22 @@ python spot_filter.py --grid IO91wm --spotters regional | Set-Clipboard</code></
 <li>Put skimmers within 100 km first, then the rest. Within each group, rank by uptime to the whole percent, then CW spots per day on the chosen bands, then distance. Take the best 13.</li>
 </ol>
 <h3>Live tests on NC7J</h3>
+<p class="note">These ran before the regional range changed on 28 December, so they used the earlier lists.</p>
 <ul>
 <li><b>London regional filter, current local-first ranking (27 December, 1950&ndash;2014Z):</b> all 313 spots came from the list, and 12 of the 13 skimmers sent spots. G3AKX sent the most, 62. Most spots were on 80 m (204) and 40 m (93).</li>
 <li><b>London regional filter, earlier nearest-13 rule (26&ndash;27 December):</b> NC7J accepted all 13 skimmers. All 1,116 spots counted after the change came from the list. Ten of the 13 sent spots during the test, which lasted about 15 minutes.</li>
-<li><b>Western US regional filter:</b> accepted on <code>N6YU</code> and <code>N6YU-7</code>, with 13 skimmers on 40, 20, 15 and 10 m.</li>
+<li><b>Western US regional filter, earlier fixed list:</b> accepted on <code>N6YU</code> and <code>N6YU-7</code>, with 13 skimmers on 40, 20, 15 and 10 m.</li>
 <li><b>Filters persist:</b> on <code>N6YU</code>, NC7J kept the filter after logout. A new filter replaces the old one completely.</li>
 </ul>
 <h3>UK coverage</h3>
 <p>Skimmers the tool selects on its default bands (40, 20 and 15 m), using the saved data:</p>
 <div class="scroll"><table>
-<tr><th>Near</th><th>Grid</th><th class="n">Local, 100 km</th><th class="n">Regional, 400 km</th></tr>
+<tr><th>Near</th><th>Grid</th><th class="n">Local, 100 km</th><th class="n">Regional, about 500 km (310 mi)</th></tr>
 <tr><td>London</td><td>IO91wm</td><td class="n">8</td><td class="n">13</td></tr>
 <tr><td>Newcastle</td><td>IO94ex</td><td class="n">0</td><td class="n">13</td></tr>
-<tr><td>Plymouth</td><td>IO70wj</td><td class="n">0</td><td class="n">12</td></tr>
+<tr><td>Plymouth</td><td>IO70wj</td><td class="n">0</td><td class="n">13</td></tr>
 <tr><td>Inverness</td><td>IO77vl</td><td class="n">3</td><td class="n">6</td></tr>
-<tr><td>Belfast</td><td>IO74bo</td><td class="n">1</td><td class="n">9</td></tr>
+<tr><td>Belfast</td><td>IO74bo</td><td class="n">1</td><td class="n">13</td></tr>
 </table></div>
 <h3>Speed</h3>
 <p>The latest seven-day download took 10 seconds; the first took 25. Choosing skimmers from saved data takes about 0.2 seconds.</p>
@@ -198,10 +206,10 @@ python spot_filter.py --grid IO91wm --spotters regional | Set-Clipboard</code></
 <h3>The same request in each language</h3>
 <p>London, regional, 40, 20 and 15 m, using the current 13 skimmers.</p>
 <p><b>AR-Cluster 6</b> (built, tested on NC7J)</p>
-<pre><code>SET DX FILTER Skimmer AND NOT SkimBusted AND Mode=CW AND (Band=40 OR Band=20 OR Band=15) AND (Spotter=[G4ZFE-#,M0NOJ-#,G7SOZ-#,G0TMX-#,G7NVQ-#,G3AKX-#,M0LTE-#,G0TMX-1-#,ON6URE-1-#,PA5KT-4-#,G0KTN-#,ON6URE-2-#,PE5TT-#])</code></pre>
+<pre><code>SET DX FILTER Skimmer AND NOT SkimBusted AND Mode=CW AND (Band=40 OR Band=20 OR Band=15) AND (Spotter=[G4ZFE-#,M0NOJ-#,G7SOZ-#,G0TMX-#,G7NVQ-#,G3AKX-#,M0LTE-#,G0TMX-1-#,PD2RPS-#,ON6URE-1-#,PA5KT-4-#,G0KTN-#,ON6URE-2-#])</code></pre>
 <p><b>DXSpider</b> (built, tested on W3LPL)</p>
 <pre><code>clear/rbn all
-accept/rbn 1 on 40m,20m,15m and by G4ZFE,M0NOJ,G7SOZ,G0TMX,G7NVQ,G3AKX,M0LTE,ON6URE,PA5KT,G0KTN,PE5TT
+accept/rbn 1 on 40m,20m,15m and by G4ZFE,M0NOJ,G7SOZ,G0TMX,G7NVQ,G3AKX,M0LTE,PD2RPS,ON6URE,PA5KT,G0KTN
 set/skimmer cw
 show/filter</code></pre>
 <ul>
@@ -209,13 +217,13 @@ show/filter</code></pre>
 <li>It merges reports of the same station into one spot, so far fewer spots arrive than on NC7J.</li>
 <li>This affects skimmer spots only. Spots typed in by people follow a separate filter and would still appear.</li>
 </ul>
-<p>Tested live on W3LPL, 27 December, with the western US regional list on 40, 20, 15 and 10 m:</p>
+<p>Tested live on W3LPL, 27 December, with the earlier western US regional list on 40, 20, 15 and 10 m:</p>
 <div class="scroll"><table>
 <tr><th>Filter</th><th>Time (Z)</th><th class="n">Skimmer spots</th><th class="n">Not on the list or bands</th></tr>
 <tr><td>Off</td><td>2239&ndash;2242</td><td class="n">82</td><td class="n">76</td></tr>
 <tr><td>On</td><td>2242&ndash;2302</td><td class="n">109</td><td class="n">0</td></tr>
 </table></div>
-<p>Nine of the 12 callsigns sent spots; KW7MM, N7VVX and ND7K sent none. KW7MM and KW7MM-2 had no spots at all on 20&ndash;26 December, so they were later dropped from the built-in list and N6WAI-1 was added. Another 152 spots came from people. Whether W3LPL keeps the filter after logout is not known.</p>
+<p>Nine of the 12 callsigns sent spots; KW7MM, N7VVX and ND7K sent none. KW7MM and KW7MM-2 had no spots at all on 20&ndash;26 December, so they were later dropped from the built-in list and N6WAI-1 was added. The list was cut to five skimmers on 28 December. Another 152 spots came from people. Whether W3LPL keeps the filter after logout is not known.</p>
 <p><b>AR-Cluster showed twice as many stations.</b> NC7J ran the same skimmers and bands at the same time, 2243&ndash;2301Z:</p>
 <div class="scroll"><table>
 <tr><th></th><th class="n">NC7J (AR-Cluster)</th><th class="n">W3LPL (DXSpider)</th></tr>
@@ -231,7 +239,7 @@ SET/FILTER DXBM/PASS 40-CW,20-CW,15-CW
 SET/SKIMMER
 SH/FILTER</code></pre>
 <ul>
-<li><b>This is a much looser filter.</b> It passes every spotter in England, Belgium and the Netherlands, not 13 chosen skimmers. Ranking and the 100 and 400 km limits cannot be applied.</li>
+<li><b>This is a much looser filter.</b> It passes every spotter in England, Belgium and the Netherlands, not 13 chosen skimmers. Ranking and the 100 and 500 km limits cannot be applied.</li>
 <li><code>40-CW</code> means the CW part of the band. Any mode heard there gets through.</li>
 <li><code>SET/NOFILTER</code> clears all the user's existing filters, so the tool must warn first.</li>
 </ul>
@@ -254,7 +262,7 @@ SH/FILTER</code></pre>
 <h3>Confirming the filter took effect</h3>
 <div class="scroll"><table>
 <tr><th>Cluster</th><th>Ask with</th><th>Look for</th><th>Evidence</th></tr>
-<tr><td>AR-Cluster 6</td><td><code>show/dx/options</code></td><td><code>DX filter set to:</code> right after pasting, listing all 13 skimmers</td><td>Seen on NC7J</td></tr>
+<tr><td>AR-Cluster 6</td><td><code>show/dx/options</code></td><td><code>DX filter set to:</code> right after pasting, listing all your skimmers</td><td>Seen on NC7J</td></tr>
 <tr><td>DXSpider</td><td><code>show/filter</code></td><td>A line starting <code>filter1 accept</code> with your bands and all the callsigns</td><td>Seen on W3LPL</td></tr>
 <tr><td>CC Cluster</td><td><code>SH/FILTER</code></td><td>The countries under DOC and the slots under DXBM</td><td>Seen on N2WQ</td></tr>
 </table></div>
@@ -268,10 +276,10 @@ SH/FILTER</code></pre>
 <tr><td>Europe, after midnight</td><td>G3FCA-8, EA1DX, DL2ND-8</td><td class="n">24, the same on all three</td><td class="n">0</td></tr>
 <tr><td>Europe, early evening</td><td>G3FCA-8, EA1DX, DL2ND-8</td><td class="n">465, the same on all three</td><td class="n">0</td></tr>
 </table></div>
-<p>North America was tested at 0135&ndash;0145Z on 28 December with the California regional list on 80 and 40 m, Europe at 0045&ndash;0055Z with the London regional list on 160&ndash;10 m, and again at 1634&ndash;1644Z on 40, 20 and 15 m. In North America the same spot reached all three within about 0.4 seconds; in the second European run, 90% did so within 0.34 seconds and all within 1.9. The second European run had 90 stations and heard from all 13 skimmers: 407 spots on 40 m, 46 on 20 m and 12 on 15 m. It began about 37 minutes after London sunset, so daytime, contest load and long-term reliability are still untested.</p>
+<p>North America was tested at 0135&ndash;0145Z on 28 December with the earlier 12-skimmer California regional list on 80 and 40 m, Europe at 0045&ndash;0055Z with the earlier London regional list (400 km) on 160&ndash;10 m, and again at 1634&ndash;1644Z on 40, 20 and 15 m. In North America the same spot reached all three within about 0.4 seconds; in the second European run, 90% did so within 0.34 seconds and all within 1.9. The second European run had 90 stations and heard from all 13 skimmers: 407 spots on 40 m, 46 on 20 m and 12 on 15 m. It began about 37 minutes after London sunset, so daytime, contest load and long-term reliability are still untested.</p>
 
 <h3>Filtering by country or UK region</h3>
-<p>The tool's <code>--state</code> covers only the US and Canada. These are the options for Europe. <code>--country</code> is built, including <code>UK</code>; <code>--zone</code> is not. Counts are different CW stations spotted on Tuesday 22 December, an ordinary day.</p>
+<p>The tool's <code>--state</code> covers only the US and Canada. These are the options for Europe. <code>--country</code> is built, including <code>UK</code>; <code>--zone</code> is not. Counts are different CW stations spotted on Tuesday 22 December, an ordinary day, and London's 13 are the earlier list (400 km).</p>
 <div class="scroll"><table>
 <tr><th>Option</th><th>Example</th><th>AR-Cluster</th><th>DXSpider</th><th>Worth it?</th></tr>
 <tr><td>Country</td><td><code>--country DL,F,I</code></td><td><code>Cty=[DL,F,I]</code></td><td><code>call_dxcc DL,F,I</code></td><td><b>Yes.</b> London's 13 skimmers heard 219 German, 149 Italian and 95 French stations.</td></tr>

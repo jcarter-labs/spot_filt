@@ -22,12 +22,13 @@ Every option is optional. With none, you get the `local` skimmers on 40, 20 and 
 
 ## Distances
 
-| | `local` | `regional` |
-|---|---|---|
-| Anywhere with a grid square | up to 13 within 100 km (62 mi) | up to 13 within 400 km (249 mi); those within 100 km come first |
-| Built-in California lists | 4 within 80 km (50 mi) of `CM87vk` | 12 within about 1,600 km (1,000 mi) of `CM87vk` |
+Measured from your grid square:
 
-You get the California lists if your grid is within 100 km of `CM87vk`, near San Francisco Bay, or if you have no grid at all. They need no `--update`.
+| `local` | `regional` |
+|---|---|
+| up to 13 within 100 km (62 mi) | up to 13 within about 500 km (310 mi); those within 100 km come first |
+
+With no grid set, the tool uses a short built-in California list.
 
 [Rules, saved setup, copying and more examples](hints.md)
 

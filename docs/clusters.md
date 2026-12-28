@@ -39,7 +39,7 @@ To connect: telnet arc6.ddns.net 7373, then log in as N0CALL.
 
 Now make a filter. Skimmers to use, by distance from IO91wm:
     1  local     up to 13 within 100 km (62 mi)
-    2  regional  up to 13 within 400 km (249 mi); those within 100 km come first
+    2  regional  up to 13 within about 500 km (310 mi); those within 100 km come first
 Skimmers, 1 or 2 [2]:
 Bands in meters [40,20,15]:
 ```

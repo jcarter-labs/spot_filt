@@ -20,7 +20,10 @@ NODES_URL = "https://reversebeacon.net/cont_includes/status.php?t=skt"
 QRZ_URL = "https://xmldata.qrz.com/xml/current/"
 DAY_URL = "https://data.reversebeacon.net/rbn_history/{}.zip"
 
-LIMIT_KM = {"local": 100, "regional": 400}
+KM_PER_MILE = 1.609344
+NOMINAL_KM = {"local": 100, "regional": 500}
+ALLOWANCE = {"local": 1, "regional": 1.05}       # "about 500 km" takes in a skimmer just outside it
+LIMIT_KM = {t: round(NOMINAL_KM[t] * ALLOWANCE[t]) for t in NOMINAL_KM}
 MAX_SPOTTERS = 13        # longest spotter list vetted on NC7J
 WINDOW_DAYS = 7
 MIN_UPTIME = 0.25        # drop only persistently intermittent nodes
@@ -327,6 +330,13 @@ def qrz_grids(username, password, data=DATA, overrides=OVERRIDES, opener=None, l
 
 # ---------- selection ----------
 
+def reach(tier):
+    """A tier's distance limit as shown to the user, e.g. 'about 500 km (310 mi)'"""
+    km_, exact = NOMINAL_KM[tier], ALLOWANCE[tier] == 1
+    miles = km_ / KM_PER_MILE
+    return f"{km_} km ({miles:.0f} mi)" if exact else f"about {km_} km ({round(miles, -1):.0f} mi)"
+
+
 def rank(g):
     """Local skimmers first; within each group uptime (whole percent), spots per day, distance."""
     up = -1 if g["uptime"] is None else round(g["uptime"] * 100)
@@ -394,17 +404,18 @@ def find(grid, tier, bands, data=DATA, overrides=OVERRIDES, today=None):
                      "new": scope is not days, "qrz": call in from_qrz})
     chosen = sorted((g for g in good if g["km"] <= LIMIT_KM[tier]), key=rank)[:MAX_SPOTTERS]
     info = {"latest": latest, "days": len(days), "age": (today - latest_date).days,
-            "limit_km": LIMIT_KM[tier]}
+            "grid": grid, "reach": reach(tier)}
     return chosen, good[0] if good else None, info
 
 
 def table(chosen, info):
     """Human-readable list, best first."""
-    lines = [f"Skimmers within {info['limit_km']} km, {info['days']} day(s) to {info['latest']}, "
+    lines = [f"Skimmers within {info['reach']} of {info['grid']}, {info['days']} day(s) to {info['latest']}, "
              "local first, then by uptime, spots, distance",
-             f"{'Call':<10}{'Uptime':>7}{'Spots/day':>11}{'km':>6}"]
+             f"{'Call':<10}{'Uptime':>7}{'Spots/day':>11}{'km':>6}{'mi':>6}  Range"]
     for g in chosen:
         up = "-" if g["uptime"] is None else f"{g['uptime']:.0%}"
-        lines.append(f"{g['call']:<10}{up:>7}{g['spots']:>11,.0f}{g['km']:>6.0f}"
+        tier = "local" if g["km"] <= LIMIT_KM["local"] else "regional"
+        lines.append(f"{g['call']:<10}{up:>7}{g['spots']:>11,.0f}{g['km']:>6.0f}{g['km'] / KM_PER_MILE:>6.0f}  {tier}"
                      + ("  new" if g["new"] else "") + ("  QRZ grid" if g["qrz"] else ""))
     return "\n".join(lines)
