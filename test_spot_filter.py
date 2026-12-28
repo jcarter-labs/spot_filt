@@ -358,7 +358,7 @@ class CommandLine(Tmp):
         self.update()
         california = ("by distance from CM87vk (built-in California list):\n"
                       "    1  local     4 within 80 km (50 mi)\n"
-                      "    2  regional  12 within about 1,600 km (1,000 mi); KD7EFG's distance is unconfirmed\n")
+                      "    2  regional  12 within about 1,600 km (1,000 mi)\n")
         london = ("by distance from IO91wm:\n"
                   "    1  local     up to 13 within 100 km (62 mi)\n"
                   "    2  regional  up to 13 within 400 km (249 mi); those within 100 km come first\n")
@@ -375,11 +375,8 @@ class CommandLine(Tmp):
         for tier, limit in (("local", 80), ("regional", 1600)):
             self.assertIn(f"{limit:,} km", spot_filter.BUILT_IN_REACH[tier])
             calls = spot_filter.SPOTTER_TIERS[tier]
-            self.assertEqual([c for c in calls if not grids[c]],
-                             [f"{spot_filter.BUILT_IN_UNCONFIRMED}-#"] if tier == "regional" else [])
             for c in calls:
-                if grids[c]:
-                    self.assertLessEqual(f.km(spot_filter.BUILT_IN_CENTRE, grids[c]), limit, c)
+                self.assertLessEqual(f.km(spot_filter.BUILT_IN_CENTRE, grids[c]), limit, c)
 
     def test_bad_bands_flag_is_one_line(self):
         for bad in ("foo", "33", "40,"):

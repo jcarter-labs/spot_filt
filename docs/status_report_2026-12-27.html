@@ -67,7 +67,7 @@ To connect: telnet dxc.nc7j.com 7373, then log in as N6YU.
 
 Now make a filter. Skimmers to use, by distance from CM87vk (built-in California list):
     1  local     4 within 80 km (50 mi)
-    2  regional  12 within about 1,600 km (1,000 mi); KD7EFG's distance is unconfirmed
+    2  regional  12 within about 1,600 km (1,000 mi)
 Skimmers, 1 or 2 [2]:
 Bands in meters [40,20,15]: 80,40
 
@@ -137,7 +137,7 @@ python spot_filter.py --help</code></pre>
 <tr><th>Option</th><th>Value</th><th>Default</th><th>What it does</th></tr>
 <tr><td class="s"><code>-h, --help</code></td><td></td><td></td><td>Show the built-in help, then exit.</td></tr>
 <tr><td class="s"><code>--bands</code></td><td>LIST</td><td><code>40,20,15</code></td><td>Bands in metres, comma-separated. Valid: 160, 80, 60, 40, 30, 20, 17, 15, 12, 10, 6.</td></tr>
-<tr><td class="s"><code>--spotters</code></td><td>local or regional</td><td><code>local</code></td><td>Which skimmers to use. Near San Francisco Bay, or with no grid: the built-in California lists, 4 skimmers within 80 km (50 mi) or 12 within about 1,600 km (1,000 mi) of <code>CM87vk</code>; KD7EFG's distance is unconfirmed. Otherwise: skimmers within 100 km or 400 km of you, 13 at most.</td></tr>
+<tr><td class="s"><code>--spotters</code></td><td>local or regional</td><td><code>local</code></td><td>Which skimmers to use. Near San Francisco Bay, or with no grid: the built-in California lists, 4 skimmers within 80 km (50 mi) or 12 within about 1,600 km (1,000 mi) of <code>CM87vk</code>. Otherwise: skimmers within 100 km or 400 km of you, 13 at most.</td></tr>
 <tr><td class="s"><code>--grid</code></td><td>GRID</td><td>saved grid</td><td>Your 4- or 6-character grid square, such as <code>IO91</code> or <code>IO91wm</code>. Uses saved data, so run <code>--update</code> first.</td></tr>
 <tr><td class="s"><code>--state</code></td><td>LIST</td><td></td><td>Only spots of stations in these US states or Canadian provinces, such as <code>WV</code> or <code>BC,AB,ON</code>.</td></tr>
 <tr><td class="s"><code>--cont</code></td><td>CODE</td><td></td><td>Only spots of stations on one continent: AF, AN, AS, EU, NA, OC or SA.</td></tr>

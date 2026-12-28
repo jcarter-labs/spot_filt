@@ -155,7 +155,7 @@ python spot_filter.py --help
 |---|---|---|---|
 | `-h, --help` | — | — | Show the built-in help, then exit. |
 | `--bands` | LIST | `40,20,15` | Bands in metres, comma-separated. Valid: 160, 80, 60, 40, 30, 20, 17, 15, 12, 10, 6. |
-| `--spotters` | local or regional | `local` | Which skimmers to use: within 100 km or 400 km of your grid, 13 at most. Near San Francisco Bay, or with no grid at all, the built-in California lists: 4 within 80 km (50 mi) or 12 within about 1,600 km (1,000 mi) of `CM87vk`; KD7EFG's distance is unconfirmed. |
+| `--spotters` | local or regional | `local` | Which skimmers to use: within 100 km or 400 km of your grid, 13 at most. Near San Francisco Bay, or with no grid at all, the built-in California lists: 4 within 80 km (50 mi) or 12 within about 1,600 km (1,000 mi) of `CM87vk`. |
 | `--grid` | GRID | saved grid | Your 4- or 6-character grid square, such as `IO91` or `IO91wm`. Overrides the saved one for this run. Uses saved data, so run `--update` first. |
 | `--state` | LIST | — | Only spots of stations in these US states or Canadian provinces, such as `WV` or `BC,AB,ON`. |
 | `--cont` | CODE | — | Only spots of stations on one continent: AF, AN, AS, EU, NA, OC or SA. |

@@ -20,7 +20,6 @@ SPOTTER_TIERS = {
 }
 BUILT_IN_CENTRE = "CM87vk"
 BUILT_IN_REACH = {"local": "80 km (50 mi)", "regional": "about 1,600 km (1,000 mi)"}
-BUILT_IN_UNCONFIRMED = "KD7EFG"     # in the regional list, but its grid is not known
 
 # name: (region, place, host, port, renderer). All six tested live 27-28 December 2026.
 CLUSTERS = {
@@ -216,7 +215,6 @@ def tier_limits(built_in: bool) -> dict[str, str]:
     """How many skimmers each tier uses, and how far away they can be."""
     if built_in:
         limits = {t: f"{len(calls)} within {BUILT_IN_REACH[t]}" for t, calls in SPOTTER_TIERS.items()}
-        limits["regional"] += f"; {BUILT_IN_UNCONFIRMED}'s distance is unconfirmed"
     else:
         limits = {t: f"up to {finder.MAX_SPOTTERS} within {km} km ({km / 1.609344:.0f} mi)"
                   for t, km in finder.LIMIT_KM.items()}
