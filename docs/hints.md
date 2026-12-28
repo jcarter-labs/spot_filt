@@ -27,7 +27,7 @@
 In PowerShell, add `| Set-Clipboard`:
 
 ```
-python spot_filter.py --spotters regional --bands 40,20,15 | Set-Clipboard
+.\spot_filt --spotters regional --bands 40,20,15 | Set-Clipboard
 ```
 
 Only the filter is copied; the skimmer list and messages still appear on the screen.
@@ -36,19 +36,19 @@ Only the filter is copied; the skimmer list and messages still appear on the scr
 
 - **Different skimmers from last time:** without `--spotters`, a command uses `local`, but setup suggests `regional`. Add `--spotters regional` to get the same skimmers again. An update can also change the choice.
 - **`python` is not recognized:** install Python with its PATH option on, then open a new PowerShell window.
-- **`can't open file ... spot_filter.py`:** PowerShell is in another folder. Open it in the tool's folder, or [add the folder to your PATH](../README.md#install) and type `spot_filt`.
-- **`spot_filt` is not recognized:** open a new PowerShell window after you change PATH. If you moved the folder, change its entry in PATH.
-- **`your saved setup cannot be read`:** run `python spot_filter.py --setup` to replace it.
+- **`.\spot_filt` is not recognized:** PowerShell is in another folder. Open it in the tool's folder, or [add the folder to your PATH](../README.md#install) and type `spot_filt`.
+- **`spot_filt` is not recognized:** type `.\spot_filt` in the tool's folder. If you changed PATH, open a new PowerShell window; if you moved the folder, change its entry in PATH.
+- **`your saved setup cannot be read`:** run `.\spot_filt --setup` to replace it.
 
 ## More examples
 
 These use your saved grid square. `--country` and `--cont` have not yet been tested live.
 
 ```
-python spot_filter.py --bands 40,20,15,10 --spotters local
-python spot_filter.py --spotters regional --country UK
-python spot_filter.py --spotters regional --country DL,F --cluster dxspider
-python spot_filter.py --spotters regional --cont AS
-python spot_filter.py --spotters regional --call-prefix JA
-python spot_filter.py --spotters regional --state BC,AB,ON
+.\spot_filt --bands 40,20,15,10 --spotters local
+.\spot_filt --spotters regional --country UK
+.\spot_filt --spotters regional --country DL,F --cluster dxspider
+.\spot_filt --spotters regional --cont AS
+.\spot_filt --spotters regional --call-prefix JA
+.\spot_filt --spotters regional --state BC,AB,ON
 ```

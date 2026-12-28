@@ -15,9 +15,9 @@ The tool lists the chosen skimmers with their uptime, spots per day, distance in
 
 ### Skimmers with a missing or wrong grid
 
-- **Missing:** a skimmer that lists no grid square is skipped. To have these considered, run `python spot_filter.py --qrz-grid-lookup` after `--update`. It is optional and uses the operator's grid from QRZ.
+- **Missing:** a skimmer that lists no grid square is skipped. To have these considered, run `.\spot_filt --qrz-grid-lookup` after `--update`. It is optional and uses the operator's grid from QRZ.
 - **Marked `QRZ grid`:** the skimmer list shows this because a home address need not be the receiver site. Portable calls such as `DF4UE/EA8` are left out.
-- **Wrong:** add a line to `skimmer_grid_overrides.csv`. It takes effect at once and beats both RBN and QRZ.
+- **Wrong:** add a line to `src/skimmer_grid_overrides.csv`. It takes effect at once and beats both RBN and QRZ.
 
 ## What goes online, and when
 
@@ -42,10 +42,12 @@ When you run `spot_filter.py`:
 
 ## Files
 
-- **`spot_filter.py`**: the command-line tool, saved setup and filter text for each cluster type.
-- **`skimmer_finder.py`**: the skimmer list, daily files, scoring and selection behind every grid-based filter and `--update`.
-- **`skimmer_grid_overrides.csv`**: grid squares corrected by hand.
-- **`spot_filt.cmd`**: a Windows launcher that takes the same options, such as `spot_filt --spotters regional`. [Add its folder to your PATH](../README.md#install) to use it from any folder.
+- **`src/spot_filter.py`**: the command-line tool, saved setup and filter text for each cluster type.
+- **`src/skimmer_finder.py`**: the skimmer list, daily files, scoring and selection behind every grid-based filter and `--update`.
+- **`src/skimmer_grid_overrides.csv`**: grid squares corrected by hand.
+- **`spot_filt.cmd`**: the Windows launcher, kept at the top so one folder on your PATH is enough. It runs `src/spot_filter.py`. [Add its folder to your PATH](../README.md#install) to use it from any folder.
+- **`tests/`**: the offline tests, and `cluster_test.py`, which compares live clusters.
+- **`data/`**: your saved setup and the downloaded RBN data. Created on this PC; Git ignores it.
 - **`manuals/`**: [a script that fetches local copies](../manuals/README.md) of the AR-Cluster 6, CC Cluster and DXSpider manuals.
 
 ## Tests
@@ -53,7 +55,7 @@ When you run `spot_filter.py`:
 The tool uses only Python's standard library. All tests run offline. From the repository folder:
 
 ```
-python -m unittest test_spot_filter test_cluster_test
+python -m unittest discover tests
 python -m unittest manuals/test_fetch_manuals.py
 cd research/uk_skimmers
 python -m unittest test_uk_skimmers
@@ -63,10 +65,10 @@ The first command also checks the documentation: every option is listed, every d
 
 ## Compare clusters live
 
-`cluster_test.py` logs in to a region's three clusters at once with the same filter and compares them:
+`tests/cluster_test.py` logs in to a region's three clusters at once with the same filter and compares them:
 
 ```
-python cluster_test.py --call N0CALL --region EU --bands 80,40
+python tests/cluster_test.py --call N0CALL --region EU --bands 80,40
 ```
 
 - **It goes online under your callsign,** so use your own, and run it yourself.
@@ -76,7 +78,7 @@ python cluster_test.py --call N0CALL --region EU --bands 80,40
 
 ## Research and decisions
 
-- [Project status](status_report_2026-12-27.html): the project log, with live test results and what is left to do. Download it and open it in a browser.
-- [UK skimmer method](../research/uk_skimmers/uk_skimmer_method_report.html): why this method was chosen. Download it to view it, as above. The same folder holds the grid evidence and the tools that test the RBN archive.
+- [Design Notes](design-notes.md): design choices, live test results and what is left to do.
+- [UK skimmer method](../research/uk_skimmers/uk_skimmer_method_report.html): why this method was chosen. Download it and open it in a browser. The same folder holds the grid evidence and the tools that test the RBN archive.
 - [Filter decision record](../adr/nc7j_filter_adr.md): how the AR-Cluster 6 filter language was worked out: field names, grouping rules and tested filters. It includes standing filters for general CW contests (ADR-8) and All Asia DX CW (ADR-10).
 - [North America clusters](../research/na_clusters/cluster_research_methodology.md): methodology. The same folder has the [ranking](../research/na_clusters/na_cluster_ranking_2026-08.md), live checks, [NC7J spotter groups](../research/na_clusters/nc7j_spotter_groups.md) and [RBN reference sites](../research/na_clusters/rbn_reference_sites.md).

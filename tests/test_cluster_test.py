@@ -1,4 +1,4 @@
-"""Offline tests with a fake cluster on localhost: python -m unittest test_cluster_test"""
+"""Offline tests with a fake cluster on localhost: python -m unittest discover tests"""
 import socketserver
 import tempfile
 import threading

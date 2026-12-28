@@ -34,7 +34,7 @@ CLUSTERS = {
 }
 REGIONS = {"NA": "North America", "EU": "Europe"}
 TYPE_NAMES = {"ar6": "AR-Cluster 6", "dxspider": "DXSpider"}
-SETTINGS = Path(__file__).resolve().parent / "data" / "settings.json"
+SETTINGS = Path(__file__).resolve().parent.parent / "data" / "settings.json"
 
 VALID_BANDS = {160, 80, 60, 40, 30, 20, 17, 15, 12, 10, 6}
 
@@ -171,7 +171,7 @@ def load_settings() -> dict | None:
             return {"grid": check_grid(s["grid"])}
         return {"call": check_call(s["call"]), "grid": check_grid(s["grid"]), "cluster": check_cluster(s["cluster"], [])}
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        raise ValueError("your saved setup cannot be read; run: python spot_filter.py --setup") from None
+        raise ValueError("your saved setup cannot be read; run spot_filt with --setup") from None
 
 
 def save_settings(new: dict):
@@ -351,19 +351,20 @@ def status(args, saved) -> str:
 def main():
     near = tier_limits()
     parser = argparse.ArgumentParser(
+        prog="spot_filt",
         description="Generate a DX cluster filter command string for N1MM paste.",
         epilog="Examples:\n"
-               "  spot_filter.py\n"
-               "  spot_filter.py --bands 40,20,15,10\n"
-               "  spot_filter.py --bands 40,20,15,10 --spotters regional --cont AS\n"
-               "  spot_filter.py --state WV\n"
-               "  spot_filter.py --call-prefix MB\n"
-               "  spot_filter.py --call-prefix G,M,F,PA,ON\n"
-               "  spot_filter.py --bands 40,20,17,15,12,10 --spotters regional --call-prefix JA,BY\n"
-               "  spot_filter.py --country UK\n"
-               "  spot_filter.py --setup\n"
-               "  spot_filter.py --update\n"
-               "  spot_filter.py --grid IO91wm --spotters regional",
+               "  spot_filt\n"
+               "  spot_filt --bands 40,20,15,10\n"
+               "  spot_filt --bands 40,20,15,10 --spotters regional --cont AS\n"
+               "  spot_filt --state WV\n"
+               "  spot_filt --call-prefix MB\n"
+               "  spot_filt --call-prefix G,M,F,PA,ON\n"
+               "  spot_filt --bands 40,20,17,15,12,10 --spotters regional --call-prefix JA,BY\n"
+               "  spot_filt --country UK\n"
+               "  spot_filt --setup\n"
+               "  spot_filt --update\n"
+               "  spot_filt --grid IO91wm --spotters regional",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(

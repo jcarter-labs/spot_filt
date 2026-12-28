@@ -1,7 +1,7 @@
 """Run the same skimmer filter on several AR-Cluster 6 servers at once and compare them.
 
 Connects to live servers under your callsign, so start it yourself:
-    python cluster_test.py --call N6YU --region NA
+    python tests/cluster_test.py --call N0CALL --region NA
 It puts each server's own filter back afterwards. Raw logs and spot arrival times go to data/cluster_test/. It never sends a password.
 """
 import argparse
@@ -15,6 +15,7 @@ import threading
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 import skimmer_finder as finder
 import spot_filter
 
@@ -25,7 +26,7 @@ BANDS = {"NA": [40, 20, 15, 10], "EU": [160, 80, 40, 20, 15, 10]}
 EDGES = {160: (1800, 2000), 80: (3500, 4000), 40: (7000, 7300), 20: (14000, 14350),
          15: (21000, 21450), 10: (28000, 29700)}
 SPOT = re.compile(r"^DX de ([A-Z0-9/-]+?)(-#)?:\s*(\d+\.\d+)\s+(\S+)\s+(.*)$")
-LOGS = Path(__file__).parent / "data" / "cluster_test"
+LOGS = Path(__file__).resolve().parent.parent / "data" / "cluster_test"
 
 
 def parse_spot(line):

@@ -1,4 +1,4 @@
-"""Offline tests: python -m unittest test_spot_filter"""
+"""Offline tests: python -m unittest discover tests"""
 import argparse
 import contextlib
 import csv
@@ -16,6 +16,7 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 import skimmer_finder as f
 import spot_filter
 
@@ -513,7 +514,7 @@ class CommandLine(Tmp):
                 self.assertIn(wanted, err)
 
     def test_built_in_list_obeys_the_limits(self):
-        with open(Path(__file__).parent / "nc7j_spotter_groups.csv", encoding="utf-8", newline="") as fh:
+        with open(ROOT / "research" / "na_clusters" / "nc7j_spotter_groups.csv", encoding="utf-8", newline="") as fh:
             grids = {f"{r['Call']}-#": r["Grid"] for r in csv.DictReader(fh)}
         for tier, calls in spot_filter.SPOTTER_TIERS.items():
             for c in calls:
@@ -865,7 +866,7 @@ class Color(Tmp):
         for args in ([], ["--cluster", "dxspider"]):
             with self.subTest(args=args):
                 r = subprocess.run([sys.executable, "-c", code, str(self.data / "none.json"), *args],
-                                   cwd=Path(__file__).parent, input=b"", capture_output=True)
+                                   cwd=ROOT / "src", input=b"", capture_output=True)
                 self.assertEqual((r.returncode, r.stderr), (0, b""))
                 self.assertEqual(r.stdout.replace(b"\r\n", b"\n").decode(), self.run_cli(*args)[1])
                 self.assertNotIn(b"\x1b", r.stdout)
@@ -880,7 +881,7 @@ class Color(Tmp):
         self.assertEqual(out.getvalue(), "x\n")
 
 
-ROOT = Path(__file__).parent
+ROOT = Path(__file__).resolve().parent.parent
 DOCS = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
 FLAG = r"--[a-z][a-z-]+"
 
@@ -940,7 +941,7 @@ class Docs(unittest.TestCase):
         count = 0
         for path in DOCS:
             # "[" leaves out the syntax summary, which is not a command
-            for cmd in re.findall(r"(?:python spot_filter\.py|(?<=[`\n ])spot_filt(?= ))([^\n`|\[]*)(?=[\n`|])",
+            for cmd in re.findall(r"(?<=[`\n ])(?:\.\\)?spot_filt(?= )([^\n`|\[]*)(?=[\n`|])",
                                   path.read_text(encoding="utf-8")):
                 count += 1
                 with self.subTest(file=path.name, cmd=cmd), contextlib.redirect_stdout(io.StringIO()):

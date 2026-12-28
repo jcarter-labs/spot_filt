@@ -19,7 +19,7 @@ Setup lists only the three in the region nearer your grid square. To use one fro
 
 ## Setup, screen by screen
 
-`python spot_filter.py --setup` asks five short questions. Press Enter to accept a value in [brackets]:
+`.\spot_filt --setup` asks five short questions. Press Enter to accept a value in [brackets]:
 
 ```
 Your callsign: N0CALL
@@ -44,7 +44,7 @@ Your settings and the chosen skimmers come next, in gray, then the filter in bol
 To copy a filter without going through setup again, give your skimmers and bands in the command:
 
 ```
-python spot_filter.py --spotters regional --bands 40,20,15 | Set-Clipboard
+.\spot_filt --spotters regional --bands 40,20,15 | Set-Clipboard
 ```
 
 ## Log in
