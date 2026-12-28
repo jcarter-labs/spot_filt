@@ -53,8 +53,8 @@ connection but sends *nothing* — not even a login prompt — on both its
 listed ports, even after a CRLF nudge; (2) DXHeat.com's structured
 data shows VE7CC's **last received spot was 2026-06-12** (11 weeks
 before this report) and its **last sent spot was 2025-09-24** (nearly a
-year stale); (3) a groups.io authenticated fetch (via the
-`groupsio-fetch` skill built this session — see below) retrieved a
+year stale); (3) a groups.io authenticated fetch (with a
+script built this session — see below) retrieved a
 first-hand, dated report: KE8G, N1MMLoggerPlus message #102247, August
 2026: *"I get nothing at all from VE7CC, my usual cluster... Most of
 the connection attempts just sit there and do nothing."* — an exact
@@ -94,7 +94,7 @@ without testing from a second network.
 
 - **groups.io access was resolved mid-session.** Direct unauthenticated
   fetch returns HTTP 402 Payment Required (confirmed on four thread
-  URLs before this was worked around). A `groupsio-fetch` skill was
+  URLs before this was worked around). A fetch script was
   built (login via email/password, session-cookie-based) and
   successfully retrieved authenticated content from N1MMLoggerPlus —
   see messages #102385 and #102247 cited above. It only works for
