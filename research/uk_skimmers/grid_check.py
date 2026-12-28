@@ -3,8 +3,8 @@
   python grid_check.py NODES.csv [QRZ_OUTPUT.txt]
 
 Always: locator format, and a coarse box per DXCC entity (catches gross errors only).
-With saved qrz_lookup.py output: distance between node grid and QRZ grid. A mismatch
-is a question, not proof: the licence address need not be the receiver site.
+With saved QRZ results (call=X grid=Y lines): distance between node grid and QRZ grid.
+A mismatch is a question, not proof: the licence address need not be the receiver site.
 """
 import csv, math, re, sys
 
@@ -38,7 +38,7 @@ def in_entity(grid, entity):
 
 
 def read_qrz(text):
-    """Map call -> grid from qrz_lookup.py lines."""
+    """Map call -> grid from call=X grid=Y lines."""
     out = {}
     for line in text.splitlines():
         c, g = re.search(r"\bcall=(\S+)", line), re.search(r"\bgrid=(\S+)", line)
