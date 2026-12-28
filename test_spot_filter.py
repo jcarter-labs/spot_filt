@@ -1,5 +1,6 @@
 """Offline tests: python -m unittest test_spot_filter"""
 import contextlib
+import csv
 import datetime as dt
 import io
 import json
@@ -352,6 +353,33 @@ class CommandLine(Tmp):
         out, err = self.run_cli("--setup", typed="W1AW\nCM87vk\n\n\n")[1:]
         self.assertIn("KD7EFG-#", out)
         self.assertIn("--spotters regional --bands 40,20,15 |", err)
+
+    def test_setup_states_the_limits_that_apply(self):
+        self.update()
+        california = ("by distance from CM87vk (built-in California list):\n"
+                      "    1  local     4 within 80 km (50 mi)\n"
+                      "    2  regional  12 within about 1,600 km (1,000 mi); KD7EFG's distance is unconfirmed\n")
+        london = ("by distance from IO91wm:\n"
+                  "    1  local     up to 13 within 100 km (62 mi)\n"
+                  "    2  regional  up to 13 within 400 km (249 mi); those within 100 km come first\n")
+        with mock.patch.object(f, "data_age", lambda: 1):
+            for args, grid, wanted in (((), "CM87vk", california), ((), "IO91wm", london),
+                                       (("--grid", "IO91wm"), "CM87vk", london)):
+                code, out, err = self.run_cli("--setup", *args, typed=f"W1AW\n{grid}\n\n2\n20")
+                self.assertEqual((code, out.count("\n")), (0, 1))
+                self.assertIn(wanted, err)
+
+    def test_built_in_distances_match_the_grid_list(self):
+        with open(Path(__file__).parent / "nc7j_spotter_groups.csv", encoding="utf-8", newline="") as fh:
+            grids = {f"{r['Call']}-#": r["Grid"] for r in csv.DictReader(fh)}
+        for tier, limit in (("local", 80), ("regional", 1600)):
+            self.assertIn(f"{limit:,} km", spot_filter.BUILT_IN_REACH[tier])
+            calls = spot_filter.SPOTTER_TIERS[tier]
+            self.assertEqual([c for c in calls if not grids[c]],
+                             [f"{spot_filter.BUILT_IN_UNCONFIRMED}-#"] if tier == "regional" else [])
+            for c in calls:
+                if grids[c]:
+                    self.assertLessEqual(f.km(spot_filter.BUILT_IN_CENTRE, grids[c]), limit, c)
 
     def test_bad_bands_flag_is_one_line(self):
         for bad in ("foo", "33", "40,"):

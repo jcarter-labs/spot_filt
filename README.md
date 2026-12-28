@@ -55,9 +55,9 @@ Cluster number [4]:
 Saved: N0CALL, IO91wm, G3FCA-8.
 To connect: telnet arc6.ddns.net 7373, then log in as N0CALL.
 
-Now make a filter. Skimmers to use:
-    1  local     closest to you
-    2  regional  wider area, more spots
+Now make a filter. Skimmers to use, by distance from IO91wm:
+    1  local     up to 13 within 100 km (62 mi)
+    2  regional  up to 13 within 400 km (249 mi); those within 100 km come first
 Skimmers, 1 or 2 [2]:
 Bands in meters [40,20,15]:
 ```
@@ -155,7 +155,7 @@ python spot_filter.py --help
 |---|---|---|---|
 | `-h, --help` | — | — | Show the built-in help, then exit. |
 | `--bands` | LIST | `40,20,15` | Bands in metres, comma-separated. Valid: 160, 80, 60, 40, 30, 20, 17, 15, 12, 10, 6. |
-| `--spotters` | local or regional | `local` | Which skimmers to use: within 100 km or 400 km of your grid, 13 at most. Near San Francisco Bay, or with no grid at all, the built-in California lists: 4 within 50 mi or 12 within about 1,000 mi. |
+| `--spotters` | local or regional | `local` | Which skimmers to use: within 100 km or 400 km of your grid, 13 at most. Near San Francisco Bay, or with no grid at all, the built-in California lists: 4 within 80 km (50 mi) or 12 within about 1,600 km (1,000 mi) of `CM87vk`; KD7EFG's distance is unconfirmed. |
 | `--grid` | GRID | saved grid | Your 4- or 6-character grid square, such as `IO91` or `IO91wm`. Overrides the saved one for this run. Uses saved data, so run `--update` first. |
 | `--state` | LIST | — | Only spots of stations in these US states or Canadian provinces, such as `WV` or `BC,AB,ON`. |
 | `--cont` | CODE | — | Only spots of stations on one continent: AF, AN, AS, EU, NA, OC or SA. |

@@ -19,6 +19,8 @@ SPOTTER_TIERS = {
     ],
 }
 BUILT_IN_CENTRE = "CM87vk"
+BUILT_IN_REACH = {"local": "80 km (50 mi)", "regional": "about 1,600 km (1,000 mi)"}
+BUILT_IN_UNCONFIRMED = "KD7EFG"     # in the regional list, but its grid is not known
 
 # name: (region, place, host, port, renderer). All six tested live 27-28 December 2026.
 CLUSTERS = {
@@ -210,11 +212,24 @@ def setup(old: dict | None) -> dict:
     return new
 
 
-def ask_filter(bands: str) -> tuple[str, str]:
+def tier_limits(built_in: bool) -> dict[str, str]:
+    """How many skimmers each tier uses, and how far away they can be."""
+    if built_in:
+        limits = {t: f"{len(calls)} within {BUILT_IN_REACH[t]}" for t, calls in SPOTTER_TIERS.items()}
+        limits["regional"] += f"; {BUILT_IN_UNCONFIRMED}'s distance is unconfirmed"
+    else:
+        limits = {t: f"up to {finder.MAX_SPOTTERS} within {km} km ({km / 1.609344:.0f} mi)"
+                  for t, km in finder.LIMIT_KM.items()}
+        limits["regional"] += f"; those within {finder.LIMIT_KM['local']} km come first"
+    return limits
+
+
+def ask_filter(bands: str, grid: str, built_in: bool) -> tuple[str, str]:
     """After --setup: what the first filter should cover. Not saved."""
-    print("Now make a filter. Skimmers to use:\n"
-          "    1  local     closest to you\n"
-          "    2  regional  wider area, more spots", file=sys.stderr)
+    centre = f"{BUILT_IN_CENTRE} (built-in California list)" if built_in else grid
+    print(f"Now make a filter. Skimmers to use, by distance from {centre}:", file=sys.stderr)
+    for i, (tier, limit) in enumerate(tier_limits(built_in).items(), 1):
+        print(f"    {i}  {tier:<10}{limit}", file=sys.stderr)
     tier = ask("Skimmers, 1 or 2", "2", check_spotters)
     return tier, ",".join(map(str, ask("Bands in meters", bands, check_bands)))
 
@@ -288,6 +303,7 @@ def status(args, saved) -> str:
 
 
 def main():
+    near, listed = tier_limits(False), tier_limits(True)
     parser = argparse.ArgumentParser(
         description="Generate a DX cluster filter command string for N1MM paste.",
         epilog="Examples:\n"
@@ -310,8 +326,11 @@ def main():
     )
     parser.add_argument(
         "--spotters", choices=SPOTTER_TIERS.keys(), default="local",
-        help="Spotter tier. Default: local. Built-in California lists: <=50mi or <=1000mi. "
-             "With --grid: active skimmers within 100 km or 400 km, best 13 at most"
+        help="Which skimmers to use. Default: local. "
+             f"By distance from your grid: local is {near['local']}; regional is {near['regional']}. "
+             f"With no grid, or a saved grid within {finder.LIMIT_KM['local']} km of {BUILT_IN_CENTRE}, "
+             f"the built-in California lists, by distance from {BUILT_IN_CENTRE}: "
+             f"local is {listed['local']}; regional is {listed['regional']}"
     )
     parser.add_argument(
         "--grid",
@@ -382,7 +401,8 @@ def main():
         args.cluster = CLUSTERS[saved["cluster"]][4] if saved else "ar6"
     if args.setup:
         try:
-            args.spotters, args.bands = ask_filter(args.bands)
+            args.spotters, args.bands = ask_filter(
+                args.bands, args.grid or saved["grid"], not args.grid and built_in_covers(saved["grid"]))
             print(file=sys.stderr)
         except EOFError:
             print(file=sys.stderr)
