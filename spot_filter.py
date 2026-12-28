@@ -156,13 +156,41 @@ def check_cluster(text: str) -> str:
 
 
 def load_settings() -> dict | None:
+    """Callsign, grid and cluster from --setup, or the grid alone if only --grid has been used."""
     if not SETTINGS.exists():
         return None
     try:
         s = json.loads(SETTINGS.read_text(encoding="utf-8"))
+        if set(s) == {"grid"}:
+            return {"grid": check_grid(s["grid"])}
         return {"call": check_call(s["call"]), "grid": check_grid(s["grid"]), "cluster": check_cluster(s["cluster"])}
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         raise ValueError("your saved setup cannot be read; run: python spot_filter.py --setup") from None
+
+
+def save_settings(new: dict):
+    SETTINGS.parent.mkdir(exist_ok=True)
+    tmp = SETTINGS.with_suffix(".tmp")
+    tmp.write_text(json.dumps(new, indent=1), encoding="utf-8")
+    tmp.replace(SETTINGS)
+
+
+def save_grid(grid: str, saved: dict | None) -> dict:
+    """Make --grid the saved grid from now on. A failed save must not cost the user this filter."""
+    old = saved["grid"] if saved else None
+    new = {**(saved or {}), "grid": grid}
+    if grid != old:
+        try:
+            save_settings(new)
+            was = f" (was {old})" if old else ""
+            print(f"Grid saved: {grid}{was}. Change it with --grid.", file=sys.stderr)
+        except OSError as e:
+            print(f"Warning: grid {grid} is used for this filter but could not be saved: {e}", file=sys.stderr)
+    return new
+
+
+def saved_type(saved: dict | None) -> str:
+    return CLUSTERS[saved["cluster"]][4] if saved and "cluster" in saved else "ar6"
 
 
 def check_spotters(text: str) -> str:
@@ -203,8 +231,7 @@ def setup(old: dict | None) -> dict:
     suggested = next(n for n, c in CLUSTERS.items() if c[0] == near)
     number = list(CLUSTERS).index(old.get("cluster") or suggested) + 1
     new["cluster"] = ask("Cluster number", str(number), check_cluster)
-    SETTINGS.parent.mkdir(exist_ok=True)
-    SETTINGS.write_text(json.dumps(new, indent=1), encoding="utf-8")
+    save_settings(new)
     _, _, host, port, _ = CLUSTERS[new["cluster"]]
     say(f"\nSaved: {new['call']}, {new['grid']}, {new['cluster']}.")
     say(f"To connect: telnet {host} {port}, then log in as {new['call']}.\n")
@@ -243,7 +270,7 @@ def next_steps(tier: str, bands: str, cluster: str, extra: str = "", made: bool 
 
 
 def built_in_covers(grid: str) -> bool:
-    """The built-in lists reach further than --grid does, so use them for a saved grid near their centre."""
+    """The built-in lists reach further than the finder does, so use them for a grid near their centre."""
     return finder.km(grid, BUILT_IN_CENTRE) <= finder.LIMIT_KM["local"]
 
 
@@ -280,7 +307,11 @@ def offer_update():
 
 def status(args, saved) -> str:
     """Every option with its value on this command line and what it accepts."""
-    grid = args.grid or (f"{saved['grid']} (saved)" if saved else "not set (California lists)")
+    if args.grid:
+        same = saved and saved["grid"] == args.grid
+        grid = f"{args.grid} ({'saved' if same else 'not saved'})"
+    else:
+        grid = f"{saved['grid']} (saved)" if saved else "not set (California lists)"
     rows = [
         ("Option", "Value now", "Accepts"),
         ("--bands", args.bands, ",".join(map(str, sorted(VALID_BANDS, reverse=True)))),
@@ -298,7 +329,12 @@ def status(args, saved) -> str:
     ]
     w = [max(len(r[c]) for r in rows) + 2 for c in (0, 1)]
     lines = [f"{a:<{w[0]}}{b:<{w[1]}}{c}" for a, b, c in rows]
-    mine = f"{saved['call']}, {saved['grid']}, {saved['cluster']}" if saved else "none; run --setup"
+    if not saved:
+        mine = "none; run --setup"
+    elif "call" in saved:
+        mine = f"{saved['call']}, {saved['grid']}, {saved['cluster']}"
+    else:
+        mine = f"grid {saved['grid']} only; --setup adds a callsign and cluster"
     return "\n".join(lines + ["", f"Saved setup: {mine}", f"Saved data: {finder.data_status()}"])
 
 
@@ -328,14 +364,14 @@ def main():
         "--spotters", choices=SPOTTER_TIERS.keys(),
         help="Which skimmers to use. Default: local. "
              f"By distance from your grid: local is {near['local']}; regional is {near['regional']}. "
-             f"With no grid, or a saved grid within {finder.LIMIT_KM['local']} km of {BUILT_IN_CENTRE}, "
+             f"With no grid, or a grid within {finder.LIMIT_KM['local']} km of {BUILT_IN_CENTRE}, "
              f"the built-in California lists, by distance from {BUILT_IN_CENTRE}: "
              f"local is {listed['local']}; regional is {listed['regional']}"
     )
     parser.add_argument(
         "--grid",
         help="Your grid square (e.g. IO91wm): choose active skimmers near you, using saved data. "
-             "Overrides the grid saved by --setup"
+             "It is saved and used for this and later runs until you change it"
     )
     parser.add_argument(
         "--setup", action="store_true",
@@ -389,10 +425,17 @@ def main():
             sys.exit(1)
     if args.setup:      # reject a bad --bands before asking anything
         args.bands = ",".join(map(str, parse_bands(args.bands)))
+    if args.grid is not None and (args.setup or not going_online):
+        try:
+            args.grid = check_grid(args.grid)
+        except ValueError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(1)
     first_run = not (saved or args.grid or args.status or going_online) and sys.stdin.isatty()
     if args.setup or first_run:
         try:
-            saved = setup(saved)
+            saved = setup({**(saved or {}), "grid": args.grid} if args.grid else saved)
+            args.grid = None        # --grid was only the suggested answer
         except EOFError:
             if args.setup:
                 print("\nError: setup not finished; run --setup in your own terminal window", file=sys.stderr)
@@ -400,16 +443,16 @@ def main():
             # Windows reports the null device as a terminal, so a script can get this far
             print("\nSetup skipped; using the built-in California lists.", file=sys.stderr)
     extra = "".join(f' {flag} "{value}"' if " " in value else f" {flag} {value}" for flag, value in (
-        ("--grid", args.grid), ("--state", args.state), ("--cont", args.cont),
+        ("--state", args.state), ("--cont", args.cont),
         ("--call-prefix", args.call_prefix), ("--country", args.country), ("--cluster", args.cluster)) if value)
     if not args.cluster:
-        args.cluster = CLUSTERS[saved["cluster"]][4] if saved else "ar6"
+        args.cluster = saved_type(saved)
     suggested = args.spotters or "regional"
     args.spotters = args.spotters or "local"
     if args.setup:
         try:
             args.spotters, args.bands = ask_filter(
-                suggested, args.bands, args.grid or saved["grid"], not args.grid and built_in_covers(saved["grid"]))
+                suggested, args.bands, saved["grid"], built_in_covers(saved["grid"]))
             print(file=sys.stderr)
         except EOFError:
             print(file=sys.stderr)
@@ -450,12 +493,15 @@ def main():
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
 
+    if args.grid:
+        saved = save_grid(args.grid, saved)
+    grid = None
     if saved:
-        same = CLUSTERS[saved["cluster"]][4] == args.cluster
-        where = f"{saved['cluster']} ({TYPE_NAMES[args.cluster]})" if same else TYPE_NAMES[args.cluster]
-        print(f"Using {saved['call']}, {args.grid or saved['grid']}, {where}. Change with --setup.", file=sys.stderr)
-    grid = args.grid
-    if saved and not grid:
+        cluster = TYPE_NAMES[args.cluster]
+        if "cluster" in saved and saved_type(saved) == args.cluster:
+            cluster = f"{saved['cluster']} ({cluster})"
+        who = f"{saved['call']}, " if "call" in saved else ""
+        print(f"Using {who}{saved['grid']}, {cluster}. Change with --setup.", file=sys.stderr)
         if built_in_covers(saved["grid"]):
             print("Skimmers: built-in California list.\n", file=sys.stderr)
         else:

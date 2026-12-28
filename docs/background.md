@@ -1,0 +1,84 @@
+# Background
+
+## How skimmers are chosen
+
+- **In range:** within 100 km of your grid square for `local`, or 400 km for `regional`.
+- **On the air:** a skimmer must have CW spots in the newest saved day of RBN data, normally the previous day if you have just updated. It must also have used one of your `--bands` that week.
+- **Reliable:** a skimmer with uptime below 25% is dropped. Uptime is the hours it spotted, divided by the hours when at least two neighboring skimmers spotted on its bands. Dead bands and missing files do not count against it.
+- **Ranked:** skimmers within 100 km come first, then the rest. Within each group, the order is uptime (to the whole percent), then spots per day, then distance. The first 13 are used.
+- **Spots per day:** CW spots on your `--bands`, averaged over the saved days.
+- **No match:** no filter is printed. The message names the nearest active skimmer.
+
+The tool lists the chosen skimmers with their uptime, spots per day and distance. `new` marks one that joined RBN during the week; it is scored from its first day.
+
+### Built-in California lists
+
+These are fixed, so the rules above do not apply and the tool does not check that each skimmer is on the air. `local` has 4 skimmers within 80 km (50 mi) of `CM87vk`, and `regional` has 12 within about 1,600 km (1,000 mi). [When you get them](options.md#distances).
+
+### Skimmers with a missing or wrong grid
+
+- **Missing:** a skimmer that lists no grid square is skipped. To have these considered, run `python spot_filter.py --qrz-grid-lookup` after `--update`. It is optional and uses the operator's grid from QRZ.
+- **Marked `QRZ grid`:** the skimmer list shows this because a home address need not be the receiver site. Portable calls such as `DF4UE/EA8` are left out.
+- **Wrong:** add a line to `skimmer_grid_overrides.csv`. It takes effect at once and beats both RBN and QRZ.
+
+## What goes online, and when
+
+When you run `spot_filter.py`:
+
+| When | What happens |
+|---|---|
+| `--update`, or a normal run after you answer `y` | Downloads the skimmer list and daily files from RBN |
+| `--qrz-grid-lookup` | Sends your QRZ login and the skimmers' callsigns to QRZ |
+| Anything else | Nothing goes online |
+
+- The first update fetches seven daily files. They came to about 57 MB for 19–25 December 2026. Later updates fetch only the days you are missing.
+- An update stops after about a minute. If it says days are left, run it again.
+- Raw files are deleted. Small summaries stay in the `data` folder.
+- Your saved callsign, grid square and cluster stay on this PC. The tool does not send them anywhere.
+
+## Passwords
+
+- Making filters, `--grid`, `--setup` and `--update` need no account or password.
+- `--qrz-grid-lookup` needs your own QRZ login. It asks each time, hides the password as you type, sends it only to QRZ over HTTPS, and never saves it. QRZ may return fewer details without a paid subscription.
+- Never put a password in a command line or a script. If you use Claude Code, keep passwords out of its `.claude/` settings too: commands you approve can be saved there and committed.
+
+## Files
+
+- **`spot_filter.py`**: the command-line tool, saved setup and filter text for each cluster type.
+- **`skimmer_finder.py`**: the skimmer list, daily files, scoring and selection behind every grid-based filter and `--update`.
+- **`skimmer_grid_overrides.csv`**: grid squares corrected by hand.
+- **`spot_filt.cmd`**: a Windows launcher that takes the same options, such as `spot_filt --spotters regional`. [Add its folder to your PATH](../README.md#install) to use it from any folder.
+- **`manuals/`**: [a script that fetches local copies](../manuals/README.md) of the AR-Cluster 6, CC Cluster and DXSpider manuals.
+
+## Tests
+
+The tool uses only Python's standard library. All tests run offline. From the repository folder:
+
+```
+python -m unittest test_spot_filter test_cluster_test
+python -m unittest manuals/test_fetch_manuals.py
+cd research/uk_skimmers
+python -m unittest test_uk_skimmers
+```
+
+The first command also checks the documentation: every option is listed, every documented command is valid, and every link inside the repository works.
+
+## Compare clusters live
+
+`cluster_test.py` logs in to a region's three clusters at once with the same filter and compares them:
+
+```
+python cluster_test.py --call N0CALL --region EU --bands 80,40
+```
+
+- **It goes online under your callsign,** so use your own, and run it yourself.
+- It restores each server's old filter and never sends a password.
+- `--region NA` uses the built-in California list. `--region EU` uses the skimmers near `--grid`, which is London unless you change it, and needs `--update` first.
+- Logs go to `data/cluster_test/`.
+
+## Research and decisions
+
+- [Project status](status_report_2026-12-27.html): the project log, with live test results and what is left to do. Download it and open it in a browser.
+- [UK skimmer method](../research/uk_skimmers/uk_skimmer_method_report.html): why this method was chosen. Download it to view it, as above. The same folder holds the grid evidence and the tools that test the RBN archive.
+- [Filter decision record](../adr/nc7j_filter_adr.md): how the AR-Cluster 6 filter language was worked out: field names, grouping rules and tested filters. It includes standing filters for general CW contests (ADR-8) and All Asia DX CW (ADR-10).
+- [North America clusters](../research/na_clusters/cluster_research_methodology.md): methodology. The same folder has the [ranking](../research/na_clusters/na_cluster_ranking_2026-08.md), live checks, [NC7J spotter groups](../research/na_clusters/nc7j_spotter_groups.md) and [RBN reference sites](../research/na_clusters/rbn_reference_sites.md).

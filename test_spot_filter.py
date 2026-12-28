@@ -434,7 +434,8 @@ class CommandLine(Tmp):
                   "    2  regional  up to 13 within 400 km (249 mi); those within 100 km come first\n")
         with mock.patch.object(f, "data_age", lambda: 1):
             for args, grid, wanted in (((), "CM87vk", california), ((), "IO91wm", london),
-                                       (("--grid", "IO91wm"), "CM87vk", london)):
+                                       (("--grid", "IO91wm"), "CM87vk", california),    # the answer wins
+                                       (("--grid", "IO91wm"), "", london)):
                 code, out, err = self.run_cli("--setup", *args, typed=f"W1AW\n{grid}\n\n2\n20")
                 self.assertEqual((code, out.count("\n")), (0, 1))
                 self.assertIn(wanted, err)
@@ -461,6 +462,7 @@ class CommandLine(Tmp):
     def test_no_questions_without_a_terminal_or_when_grid_given(self):
         self.update()
         self.assertEqual(self.run_cli()[2], "")
+        self.assertIsNone(self.saved())
         with mock.patch.object(f, "data_age", lambda: 1):
             self.assertNotIn("callsign", self.run_cli("--grid", "IO91wm", "--bands", "20", typed="")[2])
 
@@ -592,9 +594,108 @@ class CommandLine(Tmp):
         self.assertRegex(err, r"no active skimmers within 100 km .*nearest is \S+ at \d+ km.*regional")
 
     def test_errors_are_one_line(self):
-        for grid in ("nowhere", "IO91wm"):          # bad grid, then no data
-            code, out, err = self.run_cli("--grid", grid)
-            self.assertEqual((code, out, err.count("\n")), (1, "", 1))
+        self.assertEqual(self.run_cli("--grid", "nowhere")[::2], (1, "Error: 'nowhere' is not a valid grid square "
+                                                                  "(use e.g. IO91 or IO91wm)\n"))
+        code, out, err = self.run_cli("--grid", "IO91wm")       # no data
+        self.assertEqual((code, out, err.count("Error: "), err.count("\n")), (1, "", 1, 3))
+
+    def saved(self):
+        path = self.data.parent / "settings.json"
+        return json.loads(path.read_text()) if path.exists() else None
+
+    def test_grid_is_saved_until_changed(self):
+        self.update()
+        self.save(grid="CM87vk", cluster="EA1DX")
+        with mock.patch.object(f, "data_age", lambda: 1):
+            code, first, err = self.run_cli("--grid", "io91WM", "--bands", "20", typed="")
+            self.assertIn("Grid saved: IO91wm (was CM87vk). Change it with --grid.\n", err)
+            self.assertEqual((code, first.count("\n"), first[:13]), (0, 1, "SET DX FILTER"))
+            self.assertEqual(self.saved(), {"call": "N0CALL", "grid": "IO91wm", "cluster": "EA1DX"})
+            for args in ((), ("--grid", "IO91WM")):             # later run, then the same grid again
+                code, out, err = self.run_cli("--bands", "20", *args, typed="")
+                self.assertEqual((code, out), (0, first))
+                self.assertNotIn("Grid saved", err)
+            self.assertIn("Grid saved: IO92bl (was IO91wm)", self.run_cli("--grid", "IO92bl", "--bands", "20")[2])
+
+    def test_grid_alone_can_be_saved(self):
+        self.update()
+        with mock.patch.object(f, "data_age", lambda: 1):
+            first, err = self.run_cli("--grid", "IO91wm", "--bands", "20", typed="")[1:]
+            self.assertIn("Grid saved: IO91wm. Change it with --grid.\n", err)
+            self.assertEqual(self.saved(), {"grid": "IO91wm"})
+            code, out, err = self.run_cli("--bands", "20", typed="")
+            self.assertEqual((code, out), (0, first))
+            self.assertIn("Using IO91wm, AR-Cluster 6.", err)
+            self.assertNotIn("Your callsign", err)
+            self.assertIn("by G1AA,G2BB", self.run_cli("--bands", "20", "--cluster", "dxspider", typed="")[1])
+        out = self.run_cli("--status")[1]
+        self.assertRegex(out, r"--grid +IO91wm \(saved\)")
+        self.assertIn("Saved setup: grid IO91wm only; --setup adds a callsign and cluster", out)
+        err = self.run_cli("--setup", typed="W1AW\n\n\n2\n20")[2]
+        self.assertIn("Your callsign: ", err)                   # nothing invented
+        self.assertIn("e.g. IO91wm [IO91wm]", err)
+        self.assertIn("Cluster number [4]", err)
+        self.assertEqual(self.saved(), {"call": "W1AW", "grid": "IO91wm", "cluster": "G3FCA-8"})
+
+    def test_grid_is_not_saved_when_the_command_is_wrong(self):
+        self.save()
+        before = self.saved()
+        for args in (("--grid", "ZZ99"), ("--grid", ""), ("--grid", "FN31", "--bands", "7"),
+                     ("--grid", "FN31", "--cont", "XX"), ("--grid", "FN31", "--country", "61")):
+            code, out, err = self.run_cli(*args)
+            self.assertEqual((code, out, err.count("\n"), self.saved()), (1, "", 1, before), args)
+
+    def test_grid_is_saved_when_no_skimmer_is_near(self):
+        self.update()
+        self.assertEqual(self.run_cli("--grid", "IO94ex", "--bands", "20")[:2], (1, ""))
+        self.assertIn("IO94ex", self.run_cli("--bands", "20", "--spotters", "regional")[2])
+        self.assertEqual(self.saved(), {"grid": "IO94ex"})
+
+    def test_grid_is_not_saved_without_a_filter(self):
+        self.save()
+        before = self.saved()
+        with mock.patch.object(f, "update"), mock.patch.object(f, "qrz_grids"), \
+                mock.patch("getpass.getpass", return_value=""):
+            for flag in ("--status", "--update", "--qrz-grid-lookup"):
+                code, out, err = self.run_cli(flag, "--grid", "FN31", typed="N0CALL")
+                self.assertEqual((code, self.saved()), (0, before), flag)
+                self.assertNotIn("Grid saved", err)
+                if flag == "--status":
+                    self.assertRegex(out, r"--grid +FN31 \(not saved\)")
+
+    def test_grid_leaves_a_damaged_file_alone(self):
+        path = self.data.parent / "settings.json"
+        for text in ("{", '{"grid": "ZZ99"}', '{"grid": 5}', '{"grid": "IO91", "cluster": "NC7J"}'):
+            path.write_text(text)
+            code, out, err = self.run_cli("--grid", "IO91wm")
+            self.assertEqual((code, out, path.read_text()), (1, "", text))
+            self.assertIn("--setup", err)
+
+    def test_grid_still_makes_a_filter_when_it_cannot_be_saved(self):
+        self.update()
+        with mock.patch.object(spot_filter, "save_settings", side_effect=PermissionError("locked")):
+            code, out, err = self.run_cli("--grid", "IO91wm", "--bands", "20")
+        self.assertEqual((code, out.count("\n")), (0, 1))
+        self.assertIn("could not be saved: locked", err)
+        self.assertNotIn("Grid saved", err)
+
+    def test_given_grid_near_built_in_centre_uses_built_in_list(self):
+        out, err = self.run_cli("--grid", "CM87vk", "--spotters", "regional")[1:]
+        self.assertIn("KD7EFG-#", out)
+        self.assertIn("built-in California list", err)
+
+    def test_setup_suggests_the_grid_given(self):
+        self.update()
+        self.save(grid="CM87vk", cluster="NC7J")
+        self.assertEqual(self.run_cli("--setup", "--grid", "ZZ99", typed="")[:2], (1, ""))
+        self.assertEqual(self.saved()["grid"], "CM87vk")
+        with mock.patch.object(f, "data_age", lambda: 1):
+            out, err = self.run_cli("--setup", "--grid", "io91WM", typed="\n\n\n2\n20")[1:]
+            self.assertIn("e.g. IO91wm [IO91wm]", err)
+            self.assertEqual(self.saved(), {"call": "N0CALL", "grid": "IO91wm", "cluster": "NC7J"})
+            command = re.search(r"python spot_filter.py (--spotters.*) \| Set-Clipboard", err).group(1)
+            self.assertNotIn("--grid", command)
+            self.assertEqual(self.run_cli(*command.split())[1], out)
 
 
 ROOT = Path(__file__).parent
@@ -645,7 +746,8 @@ class Docs(unittest.TestCase):
         count = 0
         for path in DOCS:
             # "[" leaves out the syntax summary, which is not a command
-            for cmd in re.findall(r"python spot_filter\.py([^\n`|\[]*)(?=[\n`|])", path.read_text(encoding="utf-8")):
+            for cmd in re.findall(r"(?:python spot_filter\.py|(?<=[`\n ])spot_filt(?= ))([^\n`|\[]*)(?=[\n`|])",
+                                  path.read_text(encoding="utf-8")):
                 count += 1
                 with self.subTest(file=path.name, cmd=cmd), contextlib.redirect_stdout(io.StringIO()):
                     try:

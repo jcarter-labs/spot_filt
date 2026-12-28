@@ -13,7 +13,7 @@ All six run AR-Cluster 6, and the filter was tested live on each on 27–28 Dece
 | Europe | EA1DX | Spain | `ea1dx.lynxdxg.com:7373` |
 | Europe | DL2ND-8 | Germany | `194.36.145.88:7373` |
 
-In 10-minute tests in the evening and at night, the three in each region sent identical spots, so pick by location or reliability. They have not been tested in daytime or in a contest.
+In 10-minute tests in the evening and at night, the three in each region sent identical spots, so pick by proximity or preference. They have not been tested in daytime or in a contest.
 
 ## Setup, screen by screen
 
@@ -78,7 +78,7 @@ The welcome text or the prompt says:
 | `DXSpider` | `--cluster dxspider` |
 | `CC Cluster`, or a prompt ending in `CCC >` | Not supported |
 
-You need `--cluster` only for a cluster that is not in the setup menu. Without it, the tool uses your saved cluster's type, or `ar6` if nothing is saved. Any AR-Cluster 6 node takes the same filter. Check again now and then, because clusters change software.
+You need `--cluster` only for a cluster that is not in the setup menu. Without it, the tool uses your saved cluster's type, or `ar6` if no cluster is saved. Any AR-Cluster 6 node takes the same filter. Check again now and then, because clusters change software.
 
 ## Check that it worked
 
