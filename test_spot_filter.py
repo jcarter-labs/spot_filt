@@ -335,12 +335,32 @@ class CommandLine(Tmp):
     def test_setup_repeats_bad_answers_and_exits(self):
         code, out, err = self.run_cli("--setup", typed="nope\nW1AW\nZZ99\nFN31\n9\nk3lr")
         self.assertEqual((code, out), (0, ""))
-        for text in ("not a callsign", "not a valid grid", "not in the list", "[NC7J]", "telnet dx.k3lr.com 23"):
+        for text in ("not a callsign", "not a valid grid", "not in the list", "Cluster number [1]", "telnet dx.k3lr.com 23"):
             self.assertIn(text, err)
+
+    def test_setup_goes_on_to_a_filter_and_shows_the_command(self):
+        code, out, err = self.run_cli("--setup", typed="W1AW\nCM87vk\n\n3\n1\n33\nfoo\n80, 40")
+        self.assertEqual(code, 0)
+        self.assertEqual(out.count("\n"), 1)
+        self.assertIn("(Band=80 OR Band=40) AND (Spotter=[W6YX-#,AK6RI-1-#,N6TV-#,N6WAI-1-#])", out)
+        for text in ("type 1 or 2", "'33' is not a valid band", "'foo' is not a valid band"):
+            self.assertIn(text, err)
+        command = re.search(r"python spot_filter.py (--spotters.*) \| Set-Clipboard", err).group(1)
+        self.assertEqual(self.run_cli(*command.split())[1], out)
+
+    def test_setup_defaults_make_a_regional_filter(self):
+        out, err = self.run_cli("--setup", typed="W1AW\nCM87vk\n\n\n")[1:]
+        self.assertIn("KD7EFG-#", out)
+        self.assertIn("--spotters regional --bands 40,20,15 |", err)
+
+    def test_bad_bands_flag_is_one_line(self):
+        for bad in ("foo", "33", "40,"):
+            code, out, err = self.run_cli("--bands", bad)
+            self.assertEqual((code, out, err.count("\n")), (1, "", 1), bad)
 
     def test_setup_enter_keeps_saved_values(self):
         self.save(cluster="EA1DX")
-        self.run_cli("--setup", typed="\n\n")
+        self.assertIn("Cluster number [5]", self.run_cli("--setup", typed="\n\n")[2])
         self.assertRegex(self.run_cli("--status")[1], "Saved setup: N0CALL, IO91wm, EA1DX")
 
     def test_no_questions_without_a_terminal_or_when_grid_given(self):

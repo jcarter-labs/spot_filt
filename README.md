@@ -35,7 +35,7 @@ These use central London, `IO91wm`, with `--grid`. After `--setup` you can leave
 python spot_filter.py --setup
 ```
 
-It asks three questions. Press Enter to accept a value in brackets:
+It asks five short questions, then prints your filter. Press Enter to accept a value in brackets:
 
 ```
 Your callsign: N0CALL
@@ -50,10 +50,19 @@ Cluster to use:
     4  G3FCA-8  London        AR-Cluster 6
     5  EA1DX    Spain         AR-Cluster 6
     6  DL2ND-8  Germany       AR-Cluster 6
-Number or name [G3FCA-8]:
+Cluster number [4]:
 
-Saved. To connect: telnet arc6.ddns.net 7373, then log in as N0CALL.
+Saved: N0CALL, IO91wm, G3FCA-8.
+To connect: telnet arc6.ddns.net 7373, then log in as N0CALL.
+
+Now make a filter. Skimmers to use:
+    1  local     closest to you
+    2  regional  wider area, more spots
+Skimmers, 1 or 2 [2]:
+Bands in meters [40,20,15]:
 ```
+
+The filter comes next, then the command that makes the same one without setup. The skimmer area and bands are not saved.
 
 **Update the skimmer lists**
 
@@ -153,12 +162,12 @@ python spot_filter.py --help
 | `--call-prefix` | LIST | — | Only spots of callsigns starting with these prefixes, such as `JA` or `G,M,F`. |
 | `--country` | LIST | — | Only spots of stations in these countries, by country prefix, such as `DL` or `GM,F`. `UK` means England, Scotland, Wales, Northern Ireland, Isle of Man, Jersey and Guernsey. New; not yet tested live. |
 | `--cluster` | ar6 or dxspider | your saved cluster's type, or `ar6` | Cluster software: AR-Cluster 6, or DXSpider. |
-| `--setup` | — | — | Set or change your saved callsign, grid square and cluster, then exit. |
+| `--setup` | — | — | Set or change your saved callsign, grid square and cluster, then choose skimmers and bands and get a filter. |
 | `--update` | — | — | Go online: download the RBN node list and any missing daily files from the last 7 days, then exit. |
 | `--status` | — | — | List every option with its current and allowed values, and the age of the saved data, then exit. |
 | `--qrz-grid-lookup` | — | — | Go online: look up the operator's QRZ grid for skimmers that list none, then exit. Asks for your own QRZ login and never saves it. |
 
-- **First run:** if nothing is saved and you give no `--grid`, the tool runs `--setup` first. In a script with no input, it skips setup and uses the built-in California lists.
+- **First run:** if nothing is saved and you give no `--grid`, the tool first asks for your callsign, grid square and cluster. In a script with no input, it skips setup and uses the built-in California lists.
 - **Saved on this PC only,** in `data/settings.json`, which Git ignores. The tool does not send it anywhere or log in for you.
 - Every option is optional. With none, you get the `local` list on 40, 20 and 15 m.
 - Use only one of `--state`, `--cont`, `--call-prefix` and `--country`.

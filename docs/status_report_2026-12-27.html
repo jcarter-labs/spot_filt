@@ -41,7 +41,7 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <pre><code>python spot_filter.py --spotters regional --bands 40,20,15,10 | Set-Clipboard</code></pre></li>
 <li><b>Paste it into the cluster window</b> and press Enter. Look for <code>DX filter set to:</code>, or <code>filter1 accept</code> on DXSpider.</li>
 </ol>
-<p><b>The tool works end to end on AR-Cluster 6 and DXSpider.</b> The new <code>--country</code> option needs a live test. All 89 tests pass.</p>
+<p><b>The tool works end to end on AR-Cluster 6 and DXSpider.</b> The new <code>--country</code> option needs a live test. All 92 tests pass.</p>
 <p>An old QRZ password was published in this repository. On 27 December the owner changed it and it was removed from the history.</p>
 
 <h2>Goal</h2>
@@ -74,7 +74,7 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <tr><td>DXSpider filters</td><td>Working; tested live on W3LPL</td></tr>
 <tr><td>Country filter (<code>--country</code>)</td><td class="open">Built; needs a live test</td></tr>
 <tr><td>CC Cluster filters</td><td>Tested live and not possible by skimmer; dropped</td></tr>
-<tr><td>Tests</td><td>89 of 89 pass (58 for the tool, 13 cluster test, 11 research, 4 QRZ skill, 3 manuals)</td></tr>
+<tr><td>Tests</td><td>92 of 92 pass (61 for the tool, 13 cluster test, 11 research, 4 QRZ skill, 3 manuals)</td></tr>
 <tr><td>Cluster manuals</td><td>In <code>manuals/</code> on this PC; Git ignores the copies and keeps the script that fetches them</td></tr>
 <tr><td>GitHub</td><td>Public; old password removed from the history</td></tr>
 </table></div>
@@ -100,7 +100,7 @@ python spot_filter.py --help</code></pre>
 <tr><td class="s"><code>--call-prefix</code></td><td>LIST</td><td></td><td>Only spots of callsigns starting with these prefixes, such as <code>JA</code> or <code>G,M,F</code>.</td></tr>
 <tr><td class="s"><code>--country</code></td><td>LIST</td><td></td><td>Only spots of stations in these countries, by country prefix, such as <code>DL</code> or <code>GM,F</code>. <code>UK</code> means all UK nations, Isle of Man, Jersey and Guernsey. New; not yet tested live.</td></tr>
 <tr><td class="s"><code>--cluster</code></td><td>ar6 or dxspider</td><td>your saved cluster's type, or <code>ar6</code></td><td>Cluster software: AR-Cluster 6, or DXSpider.</td></tr>
-<tr><td class="s"><code>--setup</code></td><td></td><td></td><td>Set or change your saved callsign, grid square and cluster, then exit. The first run does this by itself.</td></tr>
+<tr><td class="s"><code>--setup</code></td><td></td><td></td><td>Set or change your saved callsign, grid square and cluster, then choose skimmers and bands and get a filter. The first run asks for the first three by itself.</td></tr>
 <tr><td class="s"><code>--update</code></td><td></td><td></td><td>Go online: download the RBN node list and any missing daily files from the last 7 days, then exit.</td></tr>
 <tr><td class="s"><code>--status</code></td><td></td><td></td><td>List every option with its current and allowed values, and the age of the saved data, then exit.</td></tr>
 <tr><td class="s"><code>--qrz-grid-lookup</code></td><td></td><td></td><td>Go online: look up the operator's QRZ grid for skimmers that list none, then exit. Asks for your own QRZ login and never saves it.</td></tr>
@@ -222,7 +222,7 @@ SH/FILTER</code></pre>
 <p>Then check the spots: on AR-Cluster and DXSpider, every skimmer after <code>DX de</code> should be on the list. On CC Cluster, check only that the country is right.</p>
 
 <h3>Choosing a cluster</h3>
-<p>The first run, or <code>--setup</code>, asks for a callsign, grid square and cluster, and saves them on this PC. The cluster sets the filter type, so nobody has to know it. The menu has three clusters in each region, all running AR-Cluster 6:</p>
+<p>The first run, or <code>--setup</code>, asks for a callsign, grid square and cluster, and saves them on this PC. <code>--setup</code> then asks for skimmers and bands, prints the filter, and shows the command that makes it again. The cluster sets the filter type, so nobody has to know it. The menu has three clusters in each region, all running AR-Cluster 6:</p>
 <div class="scroll"><table>
 <tr><th>Region</th><th>Cluster</th><th class="n">Spots in 10 min</th><th class="n">Broke the filter</th></tr>
 <tr><td>North America</td><td>NC7J, W4MYA, K3LR</td><td class="n">45, the same on all three</td><td class="n">0</td></tr>

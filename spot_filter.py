@@ -104,15 +104,21 @@ RENDERERS = {
 }
 
 
-def parse_bands(band_str: str) -> list[int]:
+def check_bands(text: str) -> list[int]:
     bands = []
-    for b in band_str.split(","):
-        val = int(b.strip())
-        if val not in VALID_BANDS:
-            print(f"Error: {val} is not a valid band.", file=sys.stderr)
-            sys.exit(1)
-        bands.append(val)
+    for b in (b.strip() for b in text.split(",")):
+        if not b.isdecimal() or int(b) not in VALID_BANDS:
+            raise ValueError(f"'{b}' is not a valid band; use e.g. 40,20,15")
+        bands.append(int(b))
     return bands
+
+
+def parse_bands(band_str: str) -> list[int]:
+    try:
+        return check_bands(band_str)
+    except ValueError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)
 
 
 def parse_countries(text: str) -> list[str]:
@@ -158,7 +164,14 @@ def load_settings() -> dict | None:
         raise ValueError("your saved setup cannot be read; run: spot_filter.py --setup") from None
 
 
-def ask(question: str, default: str | None, check) -> str:
+def check_spotters(text: str) -> str:
+    tier = {"1": "local", "2": "regional"}.get(text, text.lower())
+    if tier not in SPOTTER_TIERS:
+        raise ValueError(f"'{text}' is not in the list; type 1 or 2")
+    return tier
+
+
+def ask(question: str, default: str | None, check):
     """Repeat until the answer is valid. stderr only: stdout may be the clipboard."""
     while True:
         hint = f" [{default}]" if default else ""
@@ -174,7 +187,7 @@ def setup(old: dict | None) -> dict:
     def say(text=""):
         print(text, file=sys.stderr)
     old = old or {}
-    say("Setup: three questions, saved on this PC. Press Enter to accept a value in [brackets].")
+    say("Setup: your answers are saved on this PC. Press Enter to accept a value in [brackets].")
     new = {"call": ask("Your callsign", old.get("call"), check_call),
            "grid": ask("Operating grid square, e.g. IO91wm", old.get("grid"), check_grid)}
     say("\nCluster to use:")
@@ -187,12 +200,31 @@ def setup(old: dict | None) -> dict:
     # Suggest the first cluster on the operator's side of the Atlantic
     near = "NA" if finder.latlon(new["grid"])[1] < -30 else "EU"
     suggested = next(n for n, c in CLUSTERS.items() if c[0] == near)
-    new["cluster"] = ask("Number or name", old.get("cluster") or suggested, check_cluster)
+    number = list(CLUSTERS).index(old.get("cluster") or suggested) + 1
+    new["cluster"] = ask("Cluster number", str(number), check_cluster)
     SETTINGS.parent.mkdir(exist_ok=True)
     SETTINGS.write_text(json.dumps(new, indent=1), encoding="utf-8")
     _, _, host, port, _ = CLUSTERS[new["cluster"]]
-    say(f"\nSaved. To connect: telnet {host} {port}, then log in as {new['call']}.\n")
+    say(f"\nSaved: {new['call']}, {new['grid']}, {new['cluster']}.")
+    say(f"To connect: telnet {host} {port}, then log in as {new['call']}.\n")
     return new
+
+
+def ask_filter(bands: str) -> tuple[str, str]:
+    """After --setup: what the first filter should cover. Not saved."""
+    print("Now make a filter. Skimmers to use:\n"
+          "    1  local     closest to you\n"
+          "    2  regional  wider area, more spots", file=sys.stderr)
+    tier = ask("Skimmers, 1 or 2", "2", check_spotters)
+    return tier, ",".join(map(str, ask("Bands in meters", bands, check_bands)))
+
+
+def next_steps(tier: str, bands: str, cluster: str):
+    reply = "DX filter set to:" if cluster == "ar6" else "filter1 accept"
+    print("\nNext time, skip setup. This makes the same filter and copies it, ready to paste:\n"
+          f"    python spot_filter.py --spotters {tier} --bands {bands} | Set-Clipboard\n"
+          f"Paste it into your cluster window, press Enter, and look for '{reply}'.\n"
+          "To see every option: python spot_filter.py --help", file=sys.stderr)
 
 
 def built_in_covers(grid: str) -> bool:
@@ -288,7 +320,7 @@ def main():
     )
     parser.add_argument(
         "--setup", action="store_true",
-        help="Set or change your saved callsign, grid square and cluster, then exit"
+        help="Set or change your saved callsign, grid square and cluster, then make a filter"
     )
     parser.add_argument(
         "--update", action="store_true",
@@ -346,10 +378,16 @@ def main():
                 sys.exit(1)
             # Windows reports the null device as a terminal, so a script can get this far
             print("\nSetup skipped; using the built-in California lists.", file=sys.stderr)
-        if args.setup:
-            return
     if not args.cluster:
         args.cluster = CLUSTERS[saved["cluster"]][4] if saved else "ar6"
+    if args.setup:
+        try:
+            args.spotters, args.bands = ask_filter(args.bands)
+            print(file=sys.stderr)
+        except EOFError:
+            print(file=sys.stderr)
+            next_steps("regional", args.bands, args.cluster)
+            return
 
     if args.status:
         print(status(args, saved))
@@ -415,10 +453,12 @@ def main():
 
     renderer = RENDERERS[args.cluster]
     try:
-        print(renderer(spec))
+        print(renderer(spec), flush=True)
     except ValueError as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
+    if args.setup:
+        next_steps(args.spotters, args.bands, args.cluster)
 
 
 if __name__ == "__main__":
