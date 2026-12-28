@@ -21,7 +21,7 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 @media(max-width:560px){main{padding:30px 18px}h1{font-size:29px}}
 </style></head><body><main>
 <h1>spot_filter: project status</h1>
-<p class="by">27 December 2026, updated that evening with the cluster tests and saved setup</p>
+<p class="by">27 December 2026, updated 28 December with the cluster tests, saved setup and current UI</p>
 <h2>TL;DR</h2>
 <ul>
 <li><b>Works now:</b> filters for AR-Cluster 6, tested live on NC7J, W4MYA, K3LR, G3FCA-8, EA1DX and DL2ND-8.</li>
@@ -43,6 +43,48 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 </ol>
 <p><b>The tool works end to end on AR-Cluster 6 and DXSpider.</b> The new <code>--country</code> option needs a live test. All 92 tests pass.</p>
 <p>An old QRZ password was published in this repository. On 27 December the owner changed it and it was removed from the history.</p>
+
+<h2>Current UI</h2>
+<p>The tool runs in a terminal. <code>--setup</code> asks five questions, then prints a filter and the command that makes it again. Press Enter to accept a value in brackets. This run accepts the saved answers and types only the bands:</p>
+<pre><code>PS&gt; python spot_filter.py --setup
+Setup: your answers are saved on this PC. Press Enter to accept a value in [brackets].
+Your callsign [N6YU]:
+Operating grid square, e.g. IO91wm [CM87vk]:
+Cluster to use:
+  North America
+    1  NC7J     Utah          AR-Cluster 6
+    2  W4MYA    Virginia      AR-Cluster 6
+    3  K3LR     Pennsylvania  AR-Cluster 6
+  Europe
+    4  G3FCA-8  London        AR-Cluster 6
+    5  EA1DX    Spain         AR-Cluster 6
+    6  DL2ND-8  Germany       AR-Cluster 6
+Cluster number [1]:
+Saved: N6YU, CM87vk, NC7J.
+To connect: telnet dxc.nc7j.com 7373, then log in as N6YU.
+
+Now make a filter. Skimmers to use:
+    1  local     closest to you
+    2  regional  wider area, more spots
+Skimmers, 1 or 2 [2]:
+Bands in meters [40,20,15]: 80,40
+Using N6YU, CM87vk, NC7J (AR-Cluster 6). Change with --setup.
+Skimmers: built-in California list.
+
+SET DX FILTER Skimmer AND NOT SkimBusted AND Mode=CW AND (Band=80 OR Band=40) AND (Spotter=[W6YX-#, ... ,KD7EFG-#])
+
+Next time, skip setup. This makes the same filter and copies it, ready to paste:
+    python spot_filter.py --spotters regional --bands 80,40 | Set-Clipboard
+Paste it into your cluster window, press Enter, and look for 'DX filter set to:'.
+To see every option: python spot_filter.py --help</code></pre>
+<p class="note">The skimmer list is shortened here; the tool prints all 12.</p>
+<ul>
+<li><b>Defaults:</b> each menu's default is a number from that menu.</li>
+<li><b>Typos:</b> a wrong answer gets a short explanation and the question again.</li>
+<li><b>Saved:</b> only callsign, grid square and cluster. Skimmers and bands are chosen each time, because bands change through the day.</li>
+<li><b>After the first time:</b> skip setup and run the command it printed.</li>
+<li><b>Tested:</b> with simulated typing only; the new questions have not yet been tried by hand in a terminal.</li>
+</ul>
 
 <h2>Goal</h2>
 <p>Show only DX cluster spots heard by skimmers near the operator, so the spots reflect what that station might hear. The tool builds a filter command to paste into the cluster. It began with fixed lists for the western US and now covers any grid square, with UK operators as the first case.</p>
