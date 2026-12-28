@@ -134,10 +134,16 @@ def _current(day):
     return all(isinstance(r["spots"], dict) for r in day.values())
 
 
+def _fetched_date(saved):
+    """UTC date the node list was fetched; first_seen_days counts back from here."""
+    return dt.datetime.fromtimestamp(saved.get("fetched", 0), dt.timezone.utc).date()
+
+
 def load_grids(data=DATA, overrides=OVERRIDES):
-    """Return ({call: grid}, {call: first_seen_days}); overrides, then RBN, then QRZ."""
+    """Return ({call: grid}, {call: date first seen}); overrides, then RBN, then QRZ."""
     path = data / "nodes.json"
-    nodes = _read_json(path)["nodes"] if path.exists() else {}
+    saved = _read_json(path) if path.exists() else {"nodes": {}}
+    nodes, fetched = saved["nodes"], _fetched_date(saved)
     qrz = data / "qrz_grids.json"
     grids = {c: g for c, g in _read_json(qrz).items() if g} if qrz.exists() else {}
     grids.update((c, n["grid"]) for c, n in nodes.items())
@@ -146,7 +152,7 @@ def load_grids(data=DATA, overrides=OVERRIDES):
             for r in csv.DictReader(f):
                 latlon(r["grid"])
                 grids[r["callsign"].upper()] = r["grid"].upper()
-    return grids, {c: n["first_seen_days"] for c, n in nodes.items()}
+    return grids, {c: fetched - dt.timedelta(days=n["first_seen_days"]) for c, n in nodes.items()}
 
 
 def grids_from_qrz(data=DATA, overrides=OVERRIDES):
@@ -223,11 +229,15 @@ def update(data=DATA, now=None, opener=_open, clock=time.monotonic, log=print):
     data.mkdir(parents=True, exist_ok=True)
     path = data / "nodes.json"
     saved = _read_json(path) if path.exists() else {"fetched": 0, "nodes": {}}
-    if now.timestamp() - saved["fetched"] >= NODE_REFRESH_S:
+    if now.timestamp() - saved.get("fetched", 0) >= NODE_REFRESH_S:
         try:
             with opener(NODES_URL, 15) as r:
                 fresh = parse_nodes(r.read(5_000_000).decode("utf-8", "replace"))
-            saved = {"fetched": now.timestamp(), "nodes": {**saved["nodes"], **fresh}}
+            # Nodes missing from the fresh feed keep their join date: age them to this fetch.
+            aged = (now.astimezone(dt.timezone.utc).date() - _fetched_date(saved)).days
+            old = {c: {**n, "first_seen_days": n["first_seen_days"] + aged}
+                   for c, n in saved["nodes"].items()}
+            saved = {"fetched": now.timestamp(), "nodes": {**old, **fresh}}
             _write_json(path, saved)
             log(f"Node list: {len(fresh)} current, {len(saved['nodes'])} known")
         except (OSError, FinderError) as e:
@@ -371,8 +381,7 @@ def find(grid, tier, bands, data=DATA, overrides=OVERRIDES, today=None):
             continue
         # A node that joined RBN mid-window is scored from its first appearance.
         scope = days
-        joined = f"{today - dt.timedelta(days=first_seen.get(call, 9999)):%Y%m%d}"
-        if joined > min(days):
+        if call in first_seen and f"{first_seen[call]:%Y%m%d}" > min(days):
             begin = min(d for d in days if call in days[d])
             scope = {d: v for d, v in days.items() if d >= begin}
         up, expected = uptime(call, scope, grids)

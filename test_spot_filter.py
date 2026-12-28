@@ -177,6 +177,27 @@ class Selection(Tmp):
         self.update(day)
         self.assertNotIn("G1AA", self.calls())      # 1 day in 7
 
+    def new(self, today):
+        return [g["call"] for g in self.find(today=today)[0] if g["new"]]
+
+    def test_ageing_data_does_not_make_a_node_new(self):
+        self.update(nodes=feed(first=7 * 86400))        # joined 19 Dec, as the window opened
+        for days in (0, 1, 2, 5, 30):
+            self.assertEqual(self.new(NOW.date() + dt.timedelta(days=days)), [], days)
+
+    def test_new_node_stays_new_as_data_ages(self):
+        self.update(nodes=feed(first=2 * 86400))        # joined 24 Dec
+        for days in (0, 5):
+            self.assertEqual(self.new(NOW.date() + dt.timedelta(days=days)), ["G1AA", "G2BB", "G2BB-1"])
+
+    def test_node_list_without_a_fetch_time_marks_nothing_new(self):
+        self.update(nodes=feed(first=86400))
+        path = self.data / "nodes.json"
+        nodes = json.loads(path.read_text())["nodes"]
+        for saved in ({"nodes": nodes}, {"fetched": 0, "nodes": nodes}):
+            path.write_text(json.dumps(saved))
+            self.assertEqual(self.new(NOW.date()), [])
+
     def test_wrong_band_excluded(self):
         self.update()
         self.assertEqual(self.calls(bands=(10,)), [])
@@ -270,6 +291,24 @@ class Update(Tmp):
         self.update(now=NOW + dt.timedelta(days=1))
         self.assertEqual(self.urls, [f.NODES_URL, f.DAY_URL.format("20261226")])
         self.assertEqual(len(list(self.data.glob("day_*.json"))), 7)
+
+    def test_node_missing_from_fresh_list_keeps_its_join_date(self):
+        joined = lambda: f.load_grids(self.data, self.none)[1]["G1AA"]
+        rest = feed({c: g for c, g in NODES.items() if c != "G1AA"})
+        self.update(nodes=feed(first=5 * 86400))
+        self.assertEqual(joined(), dt.date(2026, 12, 21))
+        for hours in (21, 42, 24 * 9):          # refreshes that are not whole days apart
+            self.update(nodes=rest, now=NOW + dt.timedelta(hours=hours))
+            self.assertEqual(joined(), dt.date(2026, 12, 21))
+
+    def test_node_list_without_a_fetch_time_is_refreshed(self):
+        self.data.mkdir(exist_ok=True)
+        (self.data / "nodes.json").write_text(
+            '{"nodes": {"G9ZZ": {"grid": "IO91WM", "first_seen_days": 3}}}')
+        self.update()
+        saved = json.loads((self.data / "nodes.json").read_text())
+        self.assertEqual(saved["fetched"], NOW.timestamp())
+        self.assertIn("G9ZZ", saved["nodes"])
 
     def test_node_list_failure_uses_saved(self):
         self.update()
