@@ -15,7 +15,7 @@ Every option is optional. With none, you get the `local` skimmers on 40, 20 and 
 | `--call-prefix` | LIST | — | Only spots of callsigns starting with these prefixes, such as `JA` or `G,M,F`. |
 | `--country` | LIST | — | Only spots of stations in these countries, by country prefix, such as `DL` or `GM,F`. `UK` means England, Scotland, Wales, Northern Ireland, Isle of Man, Jersey and Guernsey. Not yet tested live. |
 | `--cluster` | ar6 or dxspider | your saved cluster's type, or `ar6` | Cluster software: AR-Cluster 6, or DXSpider. |
-| `--setup` | — | — | Set or change your saved callsign, grid square and cluster, then choose skimmers and bands and get a filter. |
+| `--setup` | — | — | Set or change your saved callsign, grid square and cluster, then choose skimmers and bands and get a filter. Offers the clusters in the region nearer your grid square. |
 | `--update` | — | — | Go online: download the RBN skimmer list and any missing daily files from the last 7 days, then exit. |
 | `--status` | — | — | List every option with its current and allowed values, and the age of the saved data, then exit. |
 | `--qrz-grid-lookup` | — | — | Go online: look up the operator's QRZ grid for skimmers that list none, then exit. Asks for your own QRZ login and never saves it. |

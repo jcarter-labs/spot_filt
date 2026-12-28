@@ -21,14 +21,15 @@ SPOTTER_TIERS = {
     ],
 }
 
-# name: (region, place, host, port, renderer). All six tested live 27-28 December 2026.
+# name: (region, place, host, port, renderer, grid). The grid is rough: it only decides which
+# region is nearer. All six tested live 27-28 December 2026.
 CLUSTERS = {
-    "NC7J": ("NA", "Utah", "dxc.nc7j.com", 7373, "ar6"),
-    "W4MYA": ("NA", "Virginia", "dxc.w4mya.us", 7373, "ar6"),
-    "K3LR": ("NA", "Pennsylvania", "dx.k3lr.com", 23, "ar6"),
-    "G3FCA-8": ("EU", "London", "arc6.ddns.net", 7373, "ar6"),
-    "EA1DX": ("EU", "Spain", "ea1dx.lynxdxg.com", 7373, "ar6"),
-    "DL2ND-8": ("EU", "Germany", "194.36.145.88", 7373, "ar6"),
+    "NC7J": ("NA", "Utah", "dxc.nc7j.com", 7373, "ar6", "DN40"),
+    "W4MYA": ("NA", "Virginia", "dxc.w4mya.us", 7373, "ar6", "FM17"),
+    "K3LR": ("NA", "Pennsylvania", "dx.k3lr.com", 23, "ar6", "EN91"),
+    "G3FCA-8": ("EU", "London", "arc6.ddns.net", 7373, "ar6", "IO91"),
+    "EA1DX": ("EU", "Spain", "ea1dx.lynxdxg.com", 7373, "ar6", "IN72"),
+    "DL2ND-8": ("EU", "Germany", "194.36.145.88", 7373, "ar6", "JO50"),
 }
 REGIONS = {"NA": "North America", "EU": "Europe"}
 TYPE_NAMES = {"ar6": "AR-Cluster 6", "dxspider": "DXSpider"}
@@ -145,14 +146,18 @@ def check_grid(text: str) -> str:
     return g[:4].upper() + g[4:].lower()
 
 
-def check_cluster(text: str) -> str:
-    """A cluster name, or its number in the menu"""
-    names = list(CLUSTERS)
-    if text.isdecimal() and 1 <= int(text) <= len(names):
-        return names[int(text) - 1]
+def near_region(grid: str) -> str:
+    """The region of the cluster nearest this grid"""
+    return min(CLUSTERS.values(), key=lambda c: finder.km(grid, c[5]))[0]
+
+
+def check_cluster(text: str, menu: list[str]) -> str:
+    """Any cluster's name, or a number in the menu shown"""
+    if text.isdecimal() and 1 <= int(text) <= len(menu):
+        return menu[int(text) - 1]
     if text.upper() in CLUSTERS:
         return text.upper()
-    raise ValueError(f"'{text}' is not in the list; type a number from 1 to {len(names)}")
+    raise ValueError(f"'{text}' is not in the list; type a number from 1 to {len(menu)}")
 
 
 def load_settings() -> dict | None:
@@ -163,7 +168,7 @@ def load_settings() -> dict | None:
         s = json.loads(SETTINGS.read_text(encoding="utf-8"))
         if set(s) == {"grid"}:
             return {"grid": check_grid(s["grid"])}
-        return {"call": check_call(s["call"]), "grid": check_grid(s["grid"]), "cluster": check_cluster(s["cluster"])}
+        return {"call": check_call(s["call"]), "grid": check_grid(s["grid"]), "cluster": check_cluster(s["cluster"], [])}
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         raise ValueError("your saved setup cannot be read; run: python spot_filter.py --setup") from None
 
@@ -247,25 +252,17 @@ def setup(old: dict | None) -> dict:
     def say(text=""):
         print(text, file=sys.stderr)
     old = old or {}
-    say("Setup: your answers are saved on this PC. Press Enter to accept a value in [brackets].")
     new = {"call": ask("Your callsign", old.get("call"), check_call),
            "grid": ask("Operating grid square, e.g. IO91wm", old.get("grid"), check_grid)}
-    say("\nCluster to use:")
-    region = None
-    for i, (name, (reg, place, host, port, kind)) in enumerate(CLUSTERS.items(), 1):
-        if reg != region:
-            region = reg
-            say(f"  {REGIONS[reg]}")
-        say(f"    {i}  {name:<9}{place:<14}{TYPE_NAMES[kind]}")
-    # Suggest the first cluster on the operator's side of the Atlantic
-    near = "NA" if finder.latlon(new["grid"])[1] < -30 else "EU"
-    suggested = next(n for n, c in CLUSTERS.items() if c[0] == near)
-    number = list(CLUSTERS).index(old.get("cluster") or suggested) + 1
-    new["cluster"] = ask("Cluster number", str(number), check_cluster)
+    region = near_region(new["grid"])
+    menu = [name for name, c in CLUSTERS.items() if c[0] == region]
+    say(f"\nCluster to use:\n  {REGIONS[region]}")
+    for i, name in enumerate(menu, 1):
+        say(f"    {i}  {name:<9}{CLUSTERS[name][1]:<14}{TYPE_NAMES[CLUSTERS[name][4]]}")
+    number = menu.index(old["cluster"]) + 1 if old.get("cluster") in menu else 1
+    new["cluster"] = ask("Cluster number", str(number), lambda text: check_cluster(text, menu))
     save_settings(new)
-    _, _, host, port, _ = CLUSTERS[new["cluster"]]
-    say(f"\nSaved: {new['call']}, {new['grid']}, {new['cluster']}.")
-    say(f"To connect: telnet {host} {port}, then log in as {new['call']}.\n")
+    say()
     return new
 
 
@@ -285,14 +282,6 @@ def ask_filter(tier: str, bands: str, grid: str) -> tuple[str, str]:
     return tier, ",".join(map(str, ask("Bands in meters", bands, check_bands)))
 
 
-def next_steps(tier: str, bands: str, cluster: str, extra: str = "", made: bool = True):
-    """extra: other filter options given with --setup, which the next command must repeat."""
-    first = "Next time" if made else "Setup saved, no filter made. Next time"
-    reply = "DX filter set to:" if cluster == "ar6" else "filter1 accept"
-    print_color(f"\n{first}: python spot_filter.py --spotters {tier} --bands {bands}{extra} | Set-Clipboard\n"
-                f"Paste into your cluster window; look for '{reply}'. All options: --help", GRAY, sys.stderr)
-
-
 def spotters_near(grid: str, tier: str, bands: list[int]) -> list[str]:
     """Active skimmers near a grid. Table and warnings go to stderr so stdout stays pasteable."""
     chosen, nearest, info = finder.find(grid, tier, bands)
@@ -305,7 +294,8 @@ def spotters_near(grid: str, tier: str, bands: list[int]) -> list[str]:
             if tier == "local" and nearest["km"] <= finder.LIMIT_KM["regional"]:
                 msg += ". Try --spotters regional"
         raise finder.FinderError(msg)
-    print(finder.table(chosen, info) + "\n", file=sys.stderr)
+    print_color(finder.table(chosen, info), GRAY, sys.stderr)
+    print(file=sys.stderr)
     return [f"{g['call']}-#" for g in chosen]
 
 
@@ -459,9 +449,6 @@ def main():
                 sys.exit(1)
             # Windows reports the null device as a terminal, so a script can get this far
             print("\nSetup skipped; using the built-in California list.", file=sys.stderr)
-    extra = "".join(f' {flag} "{value}"' if " " in value else f" {flag} {value}" for flag, value in (
-        ("--state", args.state), ("--cont", args.cont),
-        ("--call-prefix", args.call_prefix), ("--country", args.country), ("--cluster", args.cluster)) if value)
     if not args.cluster:
         args.cluster = saved_type(saved)
     suggested = args.spotters or "regional"
@@ -470,9 +457,8 @@ def main():
         try:
             args.spotters, args.bands = ask_filter(suggested, args.bands, saved["grid"])
             print(file=sys.stderr)
-        except EOFError:
-            print(file=sys.stderr)
-            next_steps(suggested, args.bands, args.cluster, extra, made=False)
+        except (EOFError, KeyboardInterrupt):
+            print("\nSetup saved; no filter made.", file=sys.stderr)
             return
 
     if args.status:
@@ -516,7 +502,7 @@ def main():
         if "cluster" in saved and saved_type(saved) == args.cluster:
             cluster = f"{saved['cluster']} ({cluster})"
         who = f"{saved['call']}, " if "call" in saved else ""
-        print(f"Using {who}{saved['grid']}, {cluster}. Change with --setup.", file=sys.stderr)
+        print_color(f"Using {who}{saved['grid']}, {cluster}. Change with --setup.", GRAY, sys.stderr)
     spotters = SPOTTER_TIERS[args.spotters]
     if saved:
         try:
@@ -541,8 +527,6 @@ def main():
     except ValueError as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
-    if args.setup:
-        next_steps(args.spotters, args.bands, args.cluster, extra)
 
 
 if __name__ == "__main__":

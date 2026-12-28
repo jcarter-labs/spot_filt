@@ -9,7 +9,7 @@
 - **Spots per day:** CW spots on your `--bands`, averaged over the saved days.
 - **No match:** no filter is printed. The message names the nearest active skimmer.
 
-The tool lists the chosen skimmers with their uptime, spots per day, distance in km and miles, and whether each is local or regional. If few skimmers are near you, the list is short: it is never filled with distant ones. `new` marks one that joined RBN during the week; it is scored from its first day.
+The tool lists the chosen skimmers with their uptime, spots per day, distance in km and miles, and whether each is local or regional. On the screen, the list is gray and the filter is bold green. If few skimmers are near you, the list is short: it is never filled with distant ones. `new` marks one that joined RBN during the week; it is scored from its first day.
 
 **No grid set:** the tool uses a short built-in California list, without checking that each skimmer is on the air.
 

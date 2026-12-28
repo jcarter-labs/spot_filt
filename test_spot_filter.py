@@ -389,19 +389,20 @@ class CommandLine(Tmp):
             self.assertEqual(code, 0)
             self.assertTrue(out.startswith("SET DX FILTER"))     # questions never reach the clipboard
             self.assertEqual(out.count("\n"), 1)
-            self.assertIn("telnet arc6.ddns.net 7373, then log in as N0CALL", err)   # Europe suggested
+            self.assertIn("1  G3FCA-8  London", err)             # Europe suggested
             code, again, err = self.run_cli("--bands", "20", typed="")
         self.assertEqual(again, out)
         self.assertNotIn("Your callsign", err)
         self.assertIn("Using N0CALL, IO91wm, G3FCA-8 (AR-Cluster 6)", err)
 
     def test_setup_repeats_bad_answers_and_exits(self):
-        code, out, err = self.run_cli("--setup", typed="nope\nW1AW\nZZ99\nFN31\n9\nk3lr")
+        code, out, err = self.run_cli("--setup", typed="nope\nW1AW\nZZ99\nFN31\n4\nk3lr")
         self.assertEqual((code, out), (0, ""))
-        for text in ("not a callsign", "not a valid grid", "not in the list", "Cluster number [1]", "telnet dx.k3lr.com 23"):
+        for text in ("not a callsign", "not a valid grid", "not in the list", "type a number from 1 to 3", "Cluster number [1]"):
             self.assertIn(text, err)
+        self.assertEqual(self.saved()["cluster"], "K3LR")
 
-    def test_setup_goes_on_to_a_filter_and_shows_the_command(self):
+    def test_setup_goes_on_to_a_filter(self):
         self.update()
         with mock.patch.object(f, "data_age", lambda: 1):
             code, out, err = self.run_cli("--setup", typed="W1AW\nCM87vk\n\n3\n1\n33\nfoo\n40, 20")
@@ -410,33 +411,61 @@ class CommandLine(Tmp):
         self.assertIn("(Band=40 OR Band=20) AND (Spotter=[W6AA-#])", out)
         for text in ("type 1 or 2", "'33' is not a valid band", "'foo' is not a valid band"):
             self.assertIn(text, err)
-        command = re.search(r"python spot_filter.py (--spotters.*) \| Set-Clipboard", err).group(1)
-        self.assertEqual(self.run_cli(*command.split())[1], out)
 
     def test_setup_defaults_make_a_regional_filter(self):
         self.update()
         with mock.patch.object(f, "data_age", lambda: 1):
             out, err = self.run_cli("--setup", typed="W1AW\nCM87vk\n\n\n")[1:]
         self.assertIn("(Spotter=[W6AA-#,K6BB-#])", out)
-        self.assertIn("--spotters regional --bands 40,20,15 |", err)
+        self.assertIn("(Band=40 OR Band=20 OR Band=15)", out)
+        for gone in ("Setup:", "[brackets]", "Saved:", "To connect", "telnet", "Next time", "Paste", "Set-Clipboard"):
+            self.assertNotIn(gone, err)
+        self.assertTrue(err.startswith("Your callsign: "))
+        self.assertIn("[1]: \nNow make a filter.", err)          # typed answers are not echoed here
+        self.assertTrue(err.endswith("regional\n\n"))            # only the filter comes after the table
 
-    def test_next_command_repeats_the_other_options(self):
+    def test_setup_shows_only_the_nearer_region(self):
+        menus = {"NA": ("  North America\n    1  NC7J     Utah          AR-Cluster 6\n"
+                        "    2  W4MYA    Virginia      AR-Cluster 6\n    3  K3LR     Pennsylvania  AR-Cluster 6\n"),
+                 "EU": ("  Europe\n    1  G3FCA-8  London        AR-Cluster 6\n"
+                        "    2  EA1DX    Spain         AR-Cluster 6\n    3  DL2ND-8  Germany       AR-Cluster 6\n")}
+        for grid, region in (("CM87vk", "NA"), ("IO91wm", "EU"), ("BL11", "NA"), ("HP94", "EU"),
+                             ("PM95", "NA"), ("QF56", "NA"), ("OF78", "EU"),     # Tokyo, Sydney, Perth
+                             ("GG66", "NA"), ("JF96", "EU"), ("MK68", "EU")):    # Sao Paulo, Cape Town, Delhi
+            with self.subTest(grid=grid):
+                err = self.run_cli("--setup", typed=f"W1AW\n{grid}\n3")[2]
+                self.assertIn(f"\nCluster to use:\n{menus[region]}Cluster number [", err)
+                self.assertEqual(self.saved()["cluster"], {"NA": "K3LR", "EU": "DL2ND-8"}[region])
+
+    def test_setup_takes_any_cluster_by_name(self):
+        for name in spot_filter.CLUSTERS:
+            for grid in ("CM87vk", "IO91wm"):
+                self.run_cli("--setup", typed=f"W1AW\n{grid}\n{name.lower()}")
+                self.assertEqual(self.saved()["cluster"], name)
+
+    def test_saved_cluster_from_the_other_region(self):
+        self.update()
+        self.save(cluster="K3LR")
+        self.assertIn("Using N0CALL, IO91wm, K3LR (AR-Cluster 6).", self.run_cli("--bands", "20")[2])
+        self.assertIn("Cluster number [1]", self.run_cli("--setup", typed="\n\n")[2])
+        self.assertEqual(self.saved()["cluster"], "G3FCA-8")
+
+    def test_setup_filter_uses_the_other_options(self):
         self.update()
         with mock.patch.object(f, "data_age", lambda: 1):
-            for args in (("--grid", "IO91wm"), ("--state", "WV,PA"), ("--cont", "AS"), ("--call-prefix", "JA, BY"),
-                         ("--country", "UK"), ("--cluster", "dxspider"),
-                         ("--grid", "IO91wm", "--cluster", "dxspider", "--country", "DL,F")):
+            for args in (("--state", "WV,PA"), ("--cont", "AS"), ("--call-prefix", "JA, BY"), ("--country", "UK"),
+                         ("--cluster", "dxspider", "--country", "DL,F")):
                 code, out, err = self.run_cli("--setup", *args, typed="W1AW\nCM87vk\n\n2\n20")
                 self.assertEqual(code, 0, err)
-                command = re.search(r"python spot_filter.py (--spotters.*) \| Set-Clipboard", err).group(1)
-                self.assertEqual(self.run_cli(*shlex.split(command))[1], out, args)
+                self.assertEqual(self.run_cli("--spotters", "regional", "--bands", "20", *args)[1], out, args)
 
     def test_setup_suggests_the_options_given(self):
         self.update(archive(ALL_ON, band="40m"))
         with mock.patch.object(f, "data_age", lambda: 1):
-            err = self.run_cli("--setup", "--spotters", "local", "--bands", "80, 40", typed="W1AW\nCM87vk\n\n\n")[2]
+            out, err = self.run_cli("--setup", "--spotters", "local", "--bands", "80, 40",
+                                    typed="W1AW\nCM87vk\n\n\n")[1:]
         self.assertIn("Skimmers, 1 or 2 [1]", err)
-        self.assertIn("--spotters local --bands 80,40 |", err)
+        self.assertIn("(Band=80 OR Band=40) AND (Spotter=[W6AA-#])", out)
 
     def test_setup_rejects_bad_bands_before_asking(self):
         code, out, err = self.run_cli("--setup", "--bands", "7", typed="W1AW")
@@ -444,11 +473,14 @@ class CommandLine(Tmp):
         self.assertNotIn("callsign", err)
 
     def test_setup_cut_short_does_not_claim_a_filter(self):
-        with mock.patch("builtins.input", side_effect=["W1AW", "CM87vk", "", EOFError]):
-            code, out, err = self.run_cli("--setup", typed="")
-        self.assertEqual((code, out), (0, ""))
-        self.assertIn("Setup saved, no filter made. Next time: python spot_filter.py", err)
-        self.assertNotIn("same filter", err)
+        for stop in (EOFError, KeyboardInterrupt):
+            for answers in ([], ["1"]):         # at the skimmers question, then at the bands question
+                with self.subTest(stop=stop, answers=answers), \
+                        mock.patch("builtins.input", side_effect=["W1AW", "CM87vk", "", *answers, stop]):
+                    code, out, err = self.run_cli("--setup", typed="")
+                    self.assertEqual((code, out), (0, ""))
+                    self.assertTrue(err.endswith(": \nSetup saved; no filter made.\n"))
+                    self.assertEqual(self.saved()["call"], "W1AW")
 
     def test_setup_states_the_limits_that_apply(self):
         self.update()
@@ -479,7 +511,7 @@ class CommandLine(Tmp):
 
     def test_setup_enter_keeps_saved_values(self):
         self.save(cluster="EA1DX")
-        self.assertIn("Cluster number [5]", self.run_cli("--setup", typed="\n\n")[2])
+        self.assertIn("Cluster number [2]", self.run_cli("--setup", typed="\n\n")[2])
         self.assertRegex(self.run_cli("--status")[1], "Saved setup: N0CALL, IO91wm, EA1DX")
 
     def test_no_questions_without_a_terminal_or_when_grid_given(self):
@@ -673,7 +705,7 @@ class CommandLine(Tmp):
         err = self.run_cli("--setup", typed="W1AW\n\n\n2\n20")[2]
         self.assertIn("Your callsign: ", err)                   # nothing invented
         self.assertIn("e.g. IO91wm [IO91wm]", err)
-        self.assertIn("Cluster number [4]", err)
+        self.assertIn("Cluster number [1]", err)
         self.assertEqual(self.saved(), {"call": "W1AW", "grid": "IO91wm", "cluster": "G3FCA-8"})
 
     def test_grid_is_not_saved_when_the_command_is_wrong(self):
@@ -726,10 +758,8 @@ class CommandLine(Tmp):
         with mock.patch.object(f, "data_age", lambda: 1):
             out, err = self.run_cli("--setup", "--grid", "io91WM", typed="\n\n\n2\n20")[1:]
             self.assertIn("e.g. IO91wm [IO91wm]", err)
-            self.assertEqual(self.saved(), {"call": "N0CALL", "grid": "IO91wm", "cluster": "NC7J"})
-            command = re.search(r"python spot_filter.py (--spotters.*) \| Set-Clipboard", err).group(1)
-            self.assertNotIn("--grid", command)
-            self.assertEqual(self.run_cli(*command.split())[1], out)
+            self.assertEqual(self.saved(), {"call": "N0CALL", "grid": "IO91wm", "cluster": "G3FCA-8"})
+            self.assertEqual(self.run_cli("--spotters", "regional", "--bands", "20")[1], out)
 
 
 class FakeConsole(io.StringIO):
@@ -744,7 +774,7 @@ class Color(Tmp):
     """Color on a real console only. The console calls are faked, except in the subprocess tests."""
     run_cli, save = CommandLine.run_cli, CommandLine.save
 
-    def show(self, *args, console=True, vt=True, env=None, typed=None):
+    def show(self, *args, console=True, vt=True, env=None, typed=None, exit_code=0):
         """Run main() with both streams on a fake Windows console; returns stdout, stderr, modes set."""
         kernel32 = mock.Mock()
 
@@ -760,7 +790,7 @@ class Color(Tmp):
                 mock.patch.object(spot_filter.ctypes, "WinDLL", lambda name: kernel32, create=True), \
                 mock.patch.dict(os.environ, {**clean, **(env or {})}, clear=True):
             code, out, err = self.run_cli(*args, typed=typed)
-        self.assertEqual(code, 0)
+        self.assertEqual(code, exit_code)
         modes = [getattr(c.args[1], "value", c.args[1]) for c in kernel32.SetConsoleMode.call_args_list]
         return out, err, modes
 
@@ -782,20 +812,36 @@ class Color(Tmp):
             with self.subTest(**why):
                 self.assertEqual(self.show(**why)[0], plain)
 
-    def test_next_steps_are_gray_and_the_command_repeats_the_filter(self):
+    def test_settings_and_table_are_gray_and_the_filter_is_last(self):
         self.update()
         self.save(grid="CM87vk", cluster="NC7J")
-        age = mock.patch.object(f, "data_age", lambda: 1)
-        age.start()
-        self.addCleanup(age.stop)
-        for cluster, reply in (("ar6", "DX filter set to:"), ("dxspider", "filter1 accept")):
-            with self.subTest(cluster=cluster):
-                out, err, _ = self.show("--setup", "--cluster", cluster, "--country", "DL, F", typed="\n\n\n1\n40,20")
-                steps = err[err.index("\x1b[90m"):]
-                self.assertRegex(steps, r"^\x1b\[90m\nNext time: [^\n]+\n[^\n]+\x1b\[0m\n$")
-                self.assertIn(f"look for '{reply}'", steps)
-                command = re.search(r"python spot_filter.py (--spotters.*) \| Set-Clipboard", steps).group(1)
-                self.assertEqual(self.show(*shlex.split(command))[0], out)
+        run = ("--bands", "40,20", "--spotters", "local")
+        plain = self.run_cli(*run)[2]
+        using, table = plain[:-1].split("\n", 1)
+        self.assertTrue(using.startswith("Using ") and table.startswith("Skimmers within") and "W6AA" in table)
+        gray = f"\x1b[90m{using}\x1b[0m\n\x1b[90m{table[:-1]}\x1b[0m\n\n"
+        with mock.patch.object(f, "data_age", lambda: 1):
+            out, err, _ = self.show(*run, typed="")
+            self.assertEqual(err, gray)
+            self.assertRegex(out, r"^\x1b\[1;32mSET DX [^\n]+\x1b\[0m\n$")
+            both = io.StringIO()            # both streams in the order printed
+            with mock.patch.object(spot_filter, "print_color", lambda text, color, stream: print(text, file=both)), \
+                    mock.patch.object(spot_filter.sys, "stderr", both):
+                self.show("--setup", typed="\n\n\n1\n40,20")
+            err = self.show("--setup", typed="\n\n\n1\n40,20")[1]
+        self.assertTrue(err.endswith("]: \n" + gray))            # the questions stay uncolored
+        self.assertEqual(err.count("\x1b[90m"), 2)
+        self.assertTrue(both.getvalue().splitlines()[-1].startswith("SET DX FILTER"))
+
+    def test_warnings_and_errors_are_not_colored(self):
+        self.update()
+        self.save(grid="IO91wm")
+        self.find = lambda g, t, b: Tmp.find(self, g, t, b, today=dt.date(2027, 1, 9))
+        self.assertIn("\x1b[0m\nWarning: skimmer data is 15 days old; run --update.\n\x1b[90mSkimmers",
+                      self.show("--bands", "20")[1])
+        err = self.show("--grid", "IO94ex", "--bands", "20", exit_code=1)[1]
+        self.assertIn("\nError: no active skimmers", err)
+        self.assertNotIn("\x1b[90mError", err)
 
     def test_nothing_but_the_filter_reaches_a_pipe_or_file(self):
         """A real process. Its settings path is a file that does not exist, so nothing saved is read."""
@@ -852,6 +898,12 @@ def anchors(path):
 
 class Docs(unittest.TestCase):
     """README.md and docs/*.md against the real option parser. Runs no command and opens no link."""
+
+    def test_cluster_addresses_are_documented(self):
+        """The program does not print them, so the page must."""
+        text = (ROOT / "docs" / "clusters.md").read_text(encoding="utf-8")
+        for name, (region, place, host, port, *_) in spot_filter.CLUSTERS.items():
+            self.assertIn(f"| {spot_filter.REGIONS[region]} | {name} | {place} | `{host}:{port}` |", text)
 
     def test_readme_syntax_lists_every_option(self):
         text = (ROOT / "README.md").read_text(encoding="utf-8")

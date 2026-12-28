@@ -50,8 +50,8 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <li><b>Regional range corrected:</b> regional now means about 500 km (310 mi) from your grid square, everywhere. It was 400 km, or up to 1,140 km near <code>CM87vk</code>, where a fixed list was used. Grids there now get skimmers chosen from current data like any other.</li>
 <li><b>Cluster types:</b> filters for AR-Cluster 6 and DXSpider, both tested live.</li>
 <li><b>Six clusters compared live:</b> the three in each region sent identical spots, and none broke the filter. The busiest run, on 28 December, had 465 spots from all 13 London skimmers.</li>
-<li><b>Setup:</b> <code>--setup</code> asks five questions, gives the distance limits in km and miles, prints a filter, and shows a command that makes the same one again.</li>
-<li><b>Clearer output:</b> the filter prints in bold green and the closing hint in gray, cut from four lines to two. Copied filters stay plain text.</li>
+<li><b>Setup:</b> <code>--setup</code> asks five questions, gives the distance limits in km and miles, and prints a filter. It lists only the three clusters in the region nearer your grid square.</li>
+<li><b>Clearer output:</b> the filter prints last, in bold green, and the settings and skimmer list in gray. The opening note, the saved and connection lines and the closing hint are gone; the README and <code>docs/clusters.md</code> cover them. Copied filters stay plain text.</li>
 <li><b>Saved grid square:</b> <code>--grid</code> now changes it until you change it again.</li>
 <li><b>Skimmer labels:</b> <code>new</code> no longer appears on established skimmers as the saved data ages.</li>
 <li><b>README:</b> cut from 218 lines to 93. It covers installing, running, examples and a redrawn program flow diagram.</li>
@@ -72,9 +72,8 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 </ol>
 
 <h2>Current UI</h2>
-<p>The tool runs in a terminal. <code>--setup</code> asks five questions, then prints a filter and the command that makes it again. Press Enter to accept a value in brackets. This run accepts the saved answers and types only the bands:</p>
+<p>The tool runs in a terminal. <code>--setup</code> asks five questions, then prints a filter. Press Enter to accept a value in brackets. This run accepts the saved answers and types only the bands:</p>
 <pre class="wrap"><code>PS&gt; python spot_filter.py --setup
-Setup: your answers are saved on this PC. Press Enter to accept a value in [brackets].
 Your callsign [N6YU]:
 Operating grid square, e.g. IO91wm [CM87vk]:
 
@@ -83,14 +82,7 @@ Cluster to use:
     1  NC7J     Utah          AR-Cluster 6
     2  W4MYA    Virginia      AR-Cluster 6
     3  K3LR     Pennsylvania  AR-Cluster 6
-  Europe
-    4  G3FCA-8  London        AR-Cluster 6
-    5  EA1DX    Spain         AR-Cluster 6
-    6  DL2ND-8  Germany       AR-Cluster 6
 Cluster number [1]:
-
-Saved: N6YU, CM87vk, NC7J.
-To connect: telnet dxc.nc7j.com 7373, then log in as N6YU.
 
 Now make a filter. Skimmers to use, by distance from CM87vk:
     1  local     up to 13 within 100 km (62 mi)
@@ -107,15 +99,15 @@ AK6RI-1      100%        456    17    11  local
 N6WAI-1       97%         27    15    10  local
 K6FOD         83%        321   522   325  regional
 
-SET DX FILTER Skimmer AND NOT SkimBusted AND Mode=CW AND (Band=80 OR Band=40) AND (Spotter=[W6YX-#,<wbr>N6TV-#,<wbr>AK6RI-1-#,<wbr>N6WAI-1-#,<wbr>K6FOD-#])
-
-Next time: python spot_filter.py --spotters regional --bands 80,40 | Set-Clipboard
-Paste into your cluster window; look for 'DX filter set to:'. All options: --help</code></pre>
+SET DX FILTER Skimmer AND NOT SkimBusted AND Mode=CW AND (Band=80 OR Band=40) AND (Spotter=[W6YX-#,<wbr>N6TV-#,<wbr>AK6RI-1-#,<wbr>N6WAI-1-#,<wbr>K6FOD-#])</code></pre>
 <ul>
+<li><b>Colors:</b> the filter is bold green. The <code>Using</code> line and the skimmer list are gray.</li>
+<li><b>Clusters:</b> only the region nearer the grid square is listed. A cluster in the other region can be typed by name.</li>
+<li><b>Connecting:</b> addresses are in <a href="https://github.com/jcarter-labs/spot_filter/blob/master/docs/clusters.md">docs/clusters.md</a>.</li>
 <li><b>Defaults:</b> each menu's default is a number from that menu.</li>
 <li><b>Typos:</b> a wrong answer gets a short explanation and the question again.</li>
 <li><b>Saved:</b> only callsign, grid square and cluster. <code>--grid</code> on a later command changes the saved grid square. Skimmers and bands are chosen each time, because bands change through the day.</li>
-<li><b>After the first time:</b> skip setup and run the command it printed.</li>
+<li><b>After the first time:</b> skip setup and run <code>python spot_filter.py --spotters regional --bands 80,40 | Set-Clipboard</code>, with your own skimmers and bands.</li>
 <li><b>Tested:</b> with simulated typing only; the new questions have not yet been tried by hand in a terminal.</li>
 </ul>
 
@@ -268,7 +260,7 @@ SH/FILTER</code></pre>
 <p>Then check the spots: on AR-Cluster and DXSpider, every skimmer after <code>DX de</code> should be on the list. On CC Cluster, check only that the country is right.</p>
 
 <h3>Choosing a cluster</h3>
-<p>The first run, or <code>--setup</code>, asks for a callsign, grid square and cluster, and saves them on this PC. A first run with <code>--grid</code> asks nothing and saves only the grid square. <code>--setup</code> then asks for skimmers and bands, prints the filter, and shows the command that makes it again. The cluster sets the filter type, so nobody has to know it. The menu has three clusters in each region, all running AR-Cluster 6:</p>
+<p>The first run, or <code>--setup</code>, asks for a callsign, grid square and cluster, and saves them on this PC. A first run with <code>--grid</code> asks nothing and saves only the grid square. <code>--setup</code> then asks for skimmers and bands and prints the filter. The cluster sets the filter type, so nobody has to know it. There are three clusters in each region, all running AR-Cluster 6, and the menu shows the region nearer the grid square:</p>
 <div class="scroll"><table>
 <tr><th>Region</th><th>Cluster</th><th class="n">Spots in 10 min</th><th class="n">Broke the filter</th></tr>
 <tr><td>North America, evening</td><td>NC7J, W4MYA, K3LR</td><td class="n">45, the same on all three</td><td class="n">0</td></tr>

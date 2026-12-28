@@ -11,7 +11,9 @@
 
 ## Saved setup
 
+- In `--setup`, press Enter to accept a value in [brackets].
 - `--setup` saves your callsign, grid square and cluster in `data/settings.json`, on this PC only. Git ignores that file. Skimmers and bands are not saved.
+- **Setup lists the three clusters in the region nearer your grid square.** If your saved cluster is in the other region, type its name to keep it. Enter picks the first one listed.
 - **`--grid` changes the saved grid square.** It applies to that filter and every later one until you change it again. The tool says so when the grid changes: `Grid saved: IO91wm (was FN31pr). Change it with --grid.`
 - Your callsign and cluster stay as they were.
 - A mistyped grid is rejected and nothing is saved. A valid grid is saved even if no skimmer is in range or there is no skimmer data yet.
@@ -22,7 +24,13 @@
 
 ## Copying the filter
 
-In PowerShell, add `| Set-Clipboard`. Only the filter is copied; the skimmer list and messages still appear on the screen.
+In PowerShell, add `| Set-Clipboard`:
+
+```
+python spot_filter.py --spotters regional --bands 40,20,15 | Set-Clipboard
+```
+
+Only the filter is copied; the skimmer list and messages still appear on the screen.
 
 ## Common snags
 

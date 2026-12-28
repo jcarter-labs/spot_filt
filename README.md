@@ -13,13 +13,15 @@ Works on AR-Cluster 6 nodes such as NC7J and G3FCA-8 and also produces filters c
 - **Repeatable:** picks by fixed rules, so the same data and options give the same filter.
 - **Private:** needs no password, and keeps your settings on your PC.
 
-[Install it](#install), then run these three commands in PowerShell. They update the skimmer list, save your setup, and copy a filter ready to paste:
+[Install it](#install), then run these three commands in PowerShell. They update the skimmer list, save your setup, and copy a filter:
 
 ```
 python spot_filter.py --update
 python spot_filter.py --setup
 python spot_filter.py --spotters regional --bands 40,20,15 | Set-Clipboard
 ```
+
+Then [connect to your cluster](docs/clusters.md#clusters-in-the-setup-menu), paste the filter and press Enter.
 
 ## Install
 
@@ -37,9 +39,9 @@ You need a Windows PC and a DX cluster window, such as the one in N1MM.
 ## How to run
 
 1. **Update live skimmer list.** Run `python spot_filter.py --update`. The first download is about 57 MB. If it says days are left, run it again.
-2. **Set up.** Run `python spot_filter.py --setup` and answer five questions: callsign, grid square (such as `IO91wm`), cluster, skimmers and bands. It prints your filter, then a command that makes and copies the same filter. For a DXSpider cluster, add `--cluster dxspider` here and to later commands, and pick any cluster in the list.
-3. **Connect** your cluster window to the address setup printed, or to your own cluster, and [log in](docs/clusters.md#log-in) with your callsign.
-4. **Copy and paste.** Read the warning below. Run the command that setup printed after "Next time", paste into your cluster window and press Enter.
+2. **Set up.** Run `python spot_filter.py --setup` and answer five questions: callsign, grid square (such as `IO91wm`), cluster, skimmers and bands. Press Enter to accept a value in [brackets]. It saves the first three answers and prints your filter. For a DXSpider cluster, add `--cluster dxspider` here and to later commands, and pick any cluster in the list.
+3. **Connect** your cluster window to your cluster's [address](docs/clusters.md#clusters-in-the-setup-menu) and [log in](docs/clusters.md#log-in) with your callsign.
+4. **Copy and paste.** Read the warning below. Run `python spot_filter.py --spotters regional --bands 40,20,15 | Set-Clipboard`, with your own choice of skimmers and bands. Then paste into your cluster window and press Enter.
 5. **Check.** Look for `DX filter set to:` on AR-Cluster 6, or `filter1 accept` on DXSpider.
 
 > **Warning:** the new filter replaces your old one, so [save the old one](docs/clusters.md#save-your-old-filter) first if you want it back. On AR-Cluster 6 you will then see only CW skimmer spots: no SSB, no digital, and nothing typed in by people.
@@ -72,7 +74,7 @@ python spot_filter.py [--setup | --update | --qrz-grid-lookup | --status | --hel
 
 ## Clusters
 
-Setup offers NC7J, W4MYA and K3LR in North America, and G3FCA-8, EA1DX and DL2ND-8 in Europe. In 10-minute tests, the three in each region sent identical spots, so pick by proximity or preference. Daytime and contest use are untested. [Addresses, logging in and cluster types](docs/clusters.md)
+Setup offers the three clusters in the region nearer your grid square: NC7J, W4MYA and K3LR in North America, or G3FCA-8, EA1DX and DL2ND-8 in Europe. In 10-minute tests, the three in each region sent identical spots, so pick by proximity or preference. Daytime and contest use are untested. [Addresses, logging in and cluster types](docs/clusters.md)
 
 ## Program flow
 

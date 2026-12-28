@@ -2,7 +2,7 @@
 
 ## Clusters in the setup menu
 
-All six run AR-Cluster 6, and the filter was tested live on each on 27–28 December 2026.
+All six run AR-Cluster 6, and the filter was tested live on each on 27–28 December 2026. Setup does not show the addresses, so take yours from here:
 
 | Region | Cluster | Place | Address |
 |---|---|---|---|
@@ -15,27 +15,22 @@ All six run AR-Cluster 6, and the filter was tested live on each on 27–28 Dece
 
 In 10-minute tests in the evening and at night, the three in each region sent identical spots, so pick by proximity or preference. They have not been tested in daytime or in a contest.
 
+Setup lists only the three in the region nearer your grid square. To use one from the other region, type its name.
+
 ## Setup, screen by screen
 
-`python spot_filter.py --setup` asks five short questions. Press Enter to accept a value in brackets:
+`python spot_filter.py --setup` asks five short questions. Press Enter to accept a value in [brackets]:
 
 ```
 Your callsign: N0CALL
 Operating grid square, e.g. IO91wm: IO91wm
 
 Cluster to use:
-  North America
-    1  NC7J     Utah          AR-Cluster 6
-    2  W4MYA    Virginia      AR-Cluster 6
-    3  K3LR     Pennsylvania  AR-Cluster 6
   Europe
-    4  G3FCA-8  London        AR-Cluster 6
-    5  EA1DX    Spain         AR-Cluster 6
-    6  DL2ND-8  Germany       AR-Cluster 6
-Cluster number [4]:
-
-Saved: N0CALL, IO91wm, G3FCA-8.
-To connect: telnet arc6.ddns.net 7373, then log in as N0CALL.
+    1  G3FCA-8  London        AR-Cluster 6
+    2  EA1DX    Spain         AR-Cluster 6
+    3  DL2ND-8  Germany       AR-Cluster 6
+Cluster number [1]:
 
 Now make a filter. Skimmers to use, by distance from IO91wm:
     1  local     up to 13 within 100 km (62 mi)
@@ -44,11 +39,17 @@ Skimmers, 1 or 2 [2]:
 Bands in meters [40,20,15]:
 ```
 
-The filter comes next, then the command that makes the same one without setup.
+Your settings and the chosen skimmers come next, in gray, then the filter in bold green. Callsign, grid square and cluster are saved as soon as you choose a cluster.
+
+To copy a filter without going through setup again, give your skimmers and bands in the command:
+
+```
+python spot_filter.py --spotters regional --bands 40,20,15 | Set-Clipboard
+```
 
 ## Log in
 
-- Connect your logger's cluster window, such as N1MM's, or any telnet program to the address above. Log in with your callsign. The tool never connects or logs in for you.
+- Connect your logger's cluster window, such as N1MM's, or any telnet program, to an address in [the table](#clusters-in-the-setup-menu). For example, `telnet dxc.nc7j.com 7373`. Log in with your callsign. The tool never connects or logs in for you.
 - **Use a different login for each program.** AR-Cluster allows one session for each full callsign, so add a suffix, such as `N0CALL-7` for N1MM. You can enter that login as your callsign in `--setup`.
 
 ## Save your old filter
