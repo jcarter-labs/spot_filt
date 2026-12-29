@@ -941,9 +941,10 @@ class Docs(unittest.TestCase):
     def test_documented_commands_are_valid(self):
         count = 0
         for path in DOCS:
+            text = re.sub(r"^#+ .*$", "", path.read_text(encoding="utf-8"), flags=re.M)  # a title is not a command
             # "[" leaves out the syntax summary, which is not a command
             for cmd in re.findall(r"(?<=[`\n ])(?:\.\\)?spot_filt(?= )([^\n`|\[]*)(?=[\n`|])",
-                                  path.read_text(encoding="utf-8")):
+                                  text):
                 count += 1
                 with self.subTest(file=path.name, cmd=cmd), contextlib.redirect_stdout(io.StringIO()):
                     try:
@@ -963,9 +964,9 @@ class Docs(unittest.TestCase):
 
     def test_markdown_and_html_versions_match(self):
         """The same words and links in both, whatever the order: side notes in HTML are footnotes in Markdown."""
-        blob = "https://github.com/jcarter-labs/spot_filter/blob/master/"
-        pages = sorted((ROOT / "docs").glob("*.html"))
-        self.assertEqual([p.stem for p in pages], ["design-notes", "uk_skimmer_method_report"])
+        blob = "https://github.com/jcarter-labs/spot_filt/blob/master/"
+        # Named, not globbed: docs/ can also hold private pages that are not in git
+        pages = [ROOT / "docs" / f"{name}.html" for name in ("design-notes", "uk_skimmer_method_report")]
         for page in pages:
             web = re.sub(r"<svg.*?</svg>", "", page.read_text(encoding="utf-8").split("<main>")[1], flags=re.S)
             text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", page.with_suffix(".md").read_text(encoding="utf-8"))

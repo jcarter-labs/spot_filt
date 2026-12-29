@@ -1,4 +1,4 @@
-# spot_filter Design Notes
+# spot_filt Design Notes
 
 Updated 28 December 2026. To install and run the tool, see the [README](../README.md).
 

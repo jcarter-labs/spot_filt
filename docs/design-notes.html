@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>spot_filter Design Notes</title>
+<title>spot_filt Design Notes</title>
 <style>
 :root{color-scheme:light dark;--bg:#fffff8;--ink:#161613;--mut:#66665e;--hair:#d9d8cc;--acc:#a3240f}
 @media(prefers-color-scheme:dark){:root{--bg:#171714;--ink:#e6e4d8;--mut:#a09e92;--hair:#3b3a34;--acc:#ee8a70}}
@@ -21,8 +21,8 @@ th,td{padding:6px 16px 6px 0;vertical-align:top}
 code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px solid var(--hair);padding:4px 0 4px 14px;margin:10px 0}pre.wrap{white-space:pre-wrap;overflow-wrap:break-word}
 @media(max-width:560px){main{padding:30px 18px}h1{font-size:29px}}
 </style></head><body><main>
-<h1>spot_filter Design Notes</h1>
-<p class="by">Updated 28 December 2026. To install and run the tool, see the <a href="https://github.com/jcarter-labs/spot_filter/blob/master/README.md">README</a>.</p>
+<h1>spot_filt Design Notes</h1>
+<p class="by">Updated 28 December 2026. To install and run the tool, see the <a href="https://github.com/jcarter-labs/spot_filt/blob/master/README.md">README</a>.</p>
 <h2>Goal</h2>
 <p>Show only DX cluster spots heard by skimmers near the operator, so the spots reflect what that station might hear. The choice of skimmers must be repeatable and must not depend on AI.</p>
 <h2>Design choices</h2>
@@ -43,7 +43,7 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 <li>Drop any with uptime below 25%. Hours when the neighbors were silent too do not count.</li>
 <li>Fill the 13 places from the nearest ring outward. Within a ring, rank by uptime, then spots per day, then distance.</li>
 </ol>
-<p><a href="https://github.com/jcarter-labs/spot_filter/blob/master/docs/background.md#how-skimmers-are-chosen">Full rules</a></p>
+<p><a href="https://github.com/jcarter-labs/spot_filt/blob/master/docs/background.md#how-skimmers-are-chosen">Full rules</a></p>
 <h2>Coverage in the UK</h2>
 <p>Skimmers chosen on 40, 20 and 15 m from data for 20–26 December:</p>
 <div class="scroll"><table>
@@ -67,7 +67,7 @@ code{font:14px Consolas,Menlo,monospace}pre{overflow-x:auto;border-left:2px soli
 </table></div>
 <ul>
 <li><b>Speed:</b> in the last run, 90% of spots reached all three clusters within 0.34 seconds of each other.</li>
-<li><b>AR-Cluster 6 shows more stations than DXSpider.</b> Over the same 19 minutes, NC7J showed 136 and W3LPL 68. <a href="https://github.com/jcarter-labs/spot_filter/blob/master/docs/clusters.md#differences-between-cluster-types">Other differences</a></li>
+<li><b>AR-Cluster 6 shows more stations than DXSpider.</b> Over the same 19 minutes, NC7J showed 136 and W3LPL 68. <a href="https://github.com/jcarter-labs/spot_filt/blob/master/docs/clusters.md#differences-between-cluster-types">Other differences</a></li>
 </ul>
 <h2>Country filter</h2>
 <p><code>--country</code> uses the cluster's own country data. <code>--call-prefix G</code> would let in Scottish <code>GM</code> stations and miss English <code>M</code> ones. English regions cannot be filtered, because callsigns do not show them.</p>

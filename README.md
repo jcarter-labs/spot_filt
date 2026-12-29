@@ -28,7 +28,7 @@ Then [connect to your cluster](docs/clusters.md#clusters-in-the-setup-menu), pas
 You need a Windows PC and a DX cluster window, such as the one in N1MM.
 
 1. **Install Python** from [python.org](https://www.python.org/downloads/) and let it add itself to PATH. Only version 3.14 has been tested.
-2. **Get the tool.** Choose **Code > Download ZIP** on GitHub and unzip it where you want to keep it. Or, if you use Git, run `git clone https://github.com/jcarter-labs/spot_filter.git`.
+2. **Get the tool.** Choose **Code > Download ZIP** on GitHub and unzip it where you want to keep it. Or, if you use Git, run `git clone https://github.com/jcarter-labs/spot_filt.git`.
 3. **Open PowerShell in its folder.** In File Explorer, open the folder that holds `spot_filt.cmd`, type `powershell` in the address bar and press Enter.
 4. **Optional: run it from any folder** by adding that folder to your PATH:
    1. In File Explorer, click the address bar and copy the folder's path.
@@ -94,4 +94,4 @@ Setup offers the three clusters in the region nearer your grid square: NC7J, W4M
 - [Background](docs/background.md): how skimmers are chosen, passwords, files, tests and research
 - [Design Notes](docs/design-notes.md): design choices, live test results and what is left to do
 - [UK skimmer method](docs/uk_skimmer_method_report.md): the research behind the way skimmers are chosen
-- [Report a problem](https://github.com/jcarter-labs/spot_filter/issues) · [MIT license](LICENSE)
+- [Report a problem](https://github.com/jcarter-labs/spot_filt/issues) · [MIT license](LICENSE)
