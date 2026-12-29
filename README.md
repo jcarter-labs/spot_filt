@@ -1,4 +1,4 @@
-# spot_filter
+# spot_filt
 
 Makes a filter so your DX cluster shows only CW spots heard by skimmers near you.
 
